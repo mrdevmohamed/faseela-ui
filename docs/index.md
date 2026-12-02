@@ -2,6 +2,8 @@
 
 - [Themes and design tokens](theme.md): presets, semantic tokens, explicit foregrounds, WCAG
   contrast, and theme switching.
+- [Building an application](app.md): the responsive shell, settings persistence, dialogs, and
+  toasts — the frame a GUI application starts from.
 - [Components](components.md): buttons, form controls, navigation, feedback, layout, tabs, and the
   responsive toolbar.
 - [Accessibility](accessibility.md): roles, labels, keyboard support, focus, disabled behavior,

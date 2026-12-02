@@ -6,9 +6,11 @@ mod shell;
 
 use eframe::egui::{self, Ui};
 use faseela_ui::{
+    dialogs::Dialog,
     direction::{self, Direction},
     layout::SplitSize,
     theme::{self, ThemePreset},
+    toasts::{Toast, ToastTone, Toasts},
 };
 use navigation::SECTIONS;
 use shell::MOBILE_BREAKPOINT;
@@ -45,6 +47,8 @@ pub(crate) struct Showcase {
     progress: f32,
     show_loading: bool,
     keyboard_review: bool,
+    toasts: Toasts,
+    show_demo_dialog: bool,
 }
 
 impl Default for Showcase {
@@ -77,6 +81,8 @@ impl Default for Showcase {
             progress: 0.45,
             show_loading: true,
             keyboard_review: false,
+            toasts: Toasts::new(),
+            show_demo_dialog: false,
         }
     }
 }
@@ -112,6 +118,25 @@ impl Showcase {
         } else {
             self.desktop_shell(ui, available);
         }
+
+        if self.show_demo_dialog {
+            let response =
+                Dialog::new("Demo dialog")
+                    .primary_label("Confirm")
+                    .show(ui.ctx(), |ui| {
+                        ui.label("This dialog is the shared faseela-ui Dialog component.");
+                    });
+            if response.confirmed {
+                self.show_demo_dialog = false;
+                self.last_action = "Demo dialog confirmed.".to_owned();
+                self.toasts
+                    .push(Toast::new(ToastTone::Success, "Dialog confirmed"));
+            } else if response.dismissed {
+                self.show_demo_dialog = false;
+                self.last_action = "Demo dialog dismissed.".to_owned();
+            }
+        }
+        self.toasts.show(ui.ctx());
     }
 
     fn sync_theme(&mut self, ui: &mut Ui) {

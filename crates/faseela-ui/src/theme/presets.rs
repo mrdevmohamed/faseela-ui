@@ -3,19 +3,25 @@ use super::ThemeTokens;
 use egui::Color32;
 
 /// Official Faseela identity palette (dark foundation).
+///
+/// Lapis blue and gold from the Faseela brand kit (`BRAND.md` in the distro):
+/// lapis `#0F196C`, lapis deep `#0A1248`, cream `#F4EBD3`, gold `#EBC156`.
+/// The dark preset builds on lapis deep with gold actions; the light preset
+/// builds on cream with lapis actions. The old green palette lives on in the
+/// `Forest` preset for applications that preferred it.
 pub mod palette {
     use egui::Color32;
 
-    /// Deep brand background.
-    pub const BACKGROUND: Color32 = Color32::from_rgb(0x0A, 0x1D, 0x1A);
-    /// Brand primary green.
-    pub const PRIMARY: Color32 = Color32::from_rgb(0x2F, 0xA3, 0x6B);
-    /// Light brand green, used as a secondary highlight and focus color.
-    pub const PRIMARY_LIGHT: Color32 = Color32::from_rgb(0x9B, 0xEB, 0xB8);
+    /// Deep brand background (lapis deep).
+    pub const BACKGROUND: Color32 = Color32::from_rgb(0x0A, 0x12, 0x48);
+    /// Brand primary gold.
+    pub const PRIMARY: Color32 = Color32::from_rgb(0xEB, 0xC1, 0x56);
+    /// Light brand gold, used as a secondary highlight and focus color.
+    pub const PRIMARY_LIGHT: Color32 = Color32::from_rgb(0xF5, 0xD4, 0x88);
     /// Brand accent gold.
-    pub const ACCENT: Color32 = Color32::from_rgb(0xF2, 0xC1, 0x4E);
-    /// Light brand surface.
-    pub const SURFACE: Color32 = Color32::from_rgb(0xE8, 0xF7, 0xEE);
+    pub const ACCENT: Color32 = Color32::from_rgb(0xEB, 0xC1, 0x56);
+    /// Light brand surface (cream).
+    pub const SURFACE: Color32 = Color32::from_rgb(0xF4, 0xEB, 0xD3);
 }
 
 /// Built-in appearance presets exposed by the shared UI.
@@ -52,6 +58,23 @@ impl ThemePreset {
         }
     }
 
+    /// Stable index of this preset, inverse of [`Self::from_index`].
+    pub const fn index(self) -> usize {
+        match self {
+            Self::FaseelaDark => 0,
+            Self::Midnight => 1,
+            Self::Forest => 2,
+            Self::Light => 3,
+        }
+    }
+
+    /// Next preset in [`Self::ALL`] order, wrapping around.
+    ///
+    /// Useful for a one-button theme cycler in an application shell.
+    pub const fn next(self) -> Self {
+        Self::from_index(self.index() + 1)
+    }
+
     /// Secondary text color with sufficient contrast for this preset.
     ///
     /// Equivalent to [`ThemeTokens::muted_text`] for the same preset.
@@ -63,32 +86,32 @@ impl ThemePreset {
     pub const fn tokens(self) -> ThemeTokens {
         match self {
             Self::FaseelaDark => ThemeTokens {
-                background: Color32::from_rgb(0x0A, 0x1D, 0x1A),
-                surface: Color32::from_rgb(0x10, 0x2A, 0x25),
-                elevated_surface: Color32::from_rgb(0x17, 0x35, 0x2D),
+                background: Color32::from_rgb(0x0A, 0x12, 0x48),
+                surface: Color32::from_rgb(0x0F, 0x19, 0x6C),
+                elevated_surface: Color32::from_rgb(0x1A, 0x23, 0x7E),
                 primary: palette::PRIMARY,
                 secondary: palette::PRIMARY_LIGHT,
                 accent: palette::ACCENT,
-                text: Color32::from_rgb(0xE8, 0xF7, 0xEE),
-                muted_text: Color32::from_rgb(0xA9, 0xC1, 0xB7),
-                border: Color32::from_rgb(0x2D, 0x51, 0x45),
-                control_border: Color32::from_rgb(0x6B, 0x91, 0x80),
+                text: Color32::from_rgb(0xF4, 0xEB, 0xD3),
+                muted_text: Color32::from_rgb(0xC9, 0xBF, 0xA5),
+                border: Color32::from_rgb(0x2A, 0x35, 0x7F),
+                control_border: Color32::from_rgb(0x8A, 0x96, 0xD8),
                 selection: palette::PRIMARY,
-                hover: Color32::from_rgb(0x20, 0x46, 0x3A),
+                hover: Color32::from_rgb(0x1E, 0x2A, 0x8F),
                 active: palette::PRIMARY,
-                disabled: Color32::from_rgb(0x2E, 0x47, 0x3C),
-                disabled_text: Color32::from_rgb(0x91, 0xA8, 0x9E),
+                disabled: Color32::from_rgb(0x23, 0x2C, 0x6E),
+                disabled_text: Color32::from_rgb(0x9A, 0xA3, 0xD8),
                 focus: palette::PRIMARY_LIGHT,
-                error: Color32::from_rgb(0xFF, 0x7B, 0x7B),
+                error: Color32::from_rgb(0xFF, 0x8A, 0x97),
                 warning: palette::ACCENT,
-                success: Color32::from_rgb(0x4F, 0xC1, 0x84),
-                // Near-black brand green: 5.46:1 on the official primary green.
-                on_primary: Color32::from_rgb(0x0A, 0x1D, 0x1A),
-                on_secondary: Color32::from_rgb(0x0A, 0x1D, 0x1A),
-                on_accent: Color32::from_rgb(0x1D, 0x2B, 0x23),
+                success: Color32::from_rgb(0x63, 0xC9, 0x94),
+                // Lapis deep on brand gold: 10.31:1 on the official primary gold.
+                on_primary: Color32::from_rgb(0x0A, 0x12, 0x48),
+                on_secondary: Color32::from_rgb(0x0A, 0x12, 0x48),
+                on_accent: Color32::from_rgb(0x0A, 0x12, 0x48),
                 on_success: Color32::from_rgb(0x06, 0x17, 0x0E),
-                on_warning: Color32::from_rgb(0x1D, 0x2B, 0x23),
-                on_error: Color32::from_rgb(0x26, 0x09, 0x0A),
+                on_warning: Color32::from_rgb(0x0A, 0x12, 0x48),
+                on_error: Color32::from_rgb(0x26, 0x09, 0x0C),
             },
             Self::Midnight => ThemeTokens {
                 background: Color32::from_rgb(0x10, 0x14, 0x26),
@@ -146,30 +169,31 @@ impl ThemePreset {
                 on_error: Color32::from_rgb(0x26, 0x09, 0x0C),
             },
             Self::Light => ThemeTokens {
-                background: Color32::from_rgb(0xF4, 0xF7, 0xF5),
+                background: Color32::from_rgb(0xF4, 0xEB, 0xD3),
                 surface: Color32::from_rgb(0xFF, 0xFF, 0xFF),
-                elevated_surface: Color32::from_rgb(0xE8, 0xF0, 0xEB),
-                primary: Color32::from_rgb(0x23, 0x7A, 0x50),
-                // Darkened from #3E8E64 to keep links and secondary text above 4.5:1.
-                secondary: Color32::from_rgb(0x2B, 0x6B, 0x49),
-                // Darkened from #A66B00 so normal-size white text reaches 5.68:1.
-                accent: Color32::from_rgb(0x8F, 0x5C, 0x00),
-                text: Color32::from_rgb(0x1D, 0x2B, 0x23),
-                muted_text: Color32::from_rgb(0x55, 0x66, 0x5D),
-                border: Color32::from_rgb(0xD6, 0xE1, 0xD9),
-                control_border: Color32::from_rgb(0x6B, 0x7F, 0x73),
-                selection: Color32::from_rgb(0x23, 0x7A, 0x50),
-                hover: Color32::from_rgb(0xDF, 0xEB, 0xE3),
-                active: Color32::from_rgb(0x23, 0x7A, 0x50),
-                disabled: Color32::from_rgb(0xE4, 0xEB, 0xE6),
-                disabled_text: Color32::from_rgb(0x5F, 0x6F, 0x66),
-                focus: Color32::from_rgb(0x23, 0x7A, 0x50),
+                elevated_surface: Color32::from_rgb(0xF2, 0xEB, 0xD8),
+                primary: Color32::from_rgb(0x0F, 0x19, 0x6C),
+                // Gold deep, kept dark enough for 4.5:1 secondary text on cream.
+                secondary: Color32::from_rgb(0x8F, 0x5C, 0x00),
+                // Darkened from #EBC156 so dark ink text reaches 4.5:1 on the fill.
+                accent: Color32::from_rgb(0xD9, 0xA2, 0x1B),
+                text: Color32::from_rgb(0x0F, 0x19, 0x6C),
+                muted_text: Color32::from_rgb(0x4C, 0x4E, 0x6E),
+                border: Color32::from_rgb(0xD8, 0xCF, 0xB4),
+                control_border: Color32::from_rgb(0x6B, 0x6F, 0x8A),
+                selection: Color32::from_rgb(0x0F, 0x19, 0x6C),
+                hover: Color32::from_rgb(0xE9, 0xE0, 0xC6),
+                active: Color32::from_rgb(0x0F, 0x19, 0x6C),
+                disabled: Color32::from_rgb(0xE7, 0xE1, 0xCC),
+                disabled_text: Color32::from_rgb(0x6B, 0x6A, 0x5E),
+                focus: Color32::from_rgb(0x0F, 0x19, 0x6C),
                 error: Color32::from_rgb(0xB0, 0x00, 0x20),
                 warning: Color32::from_rgb(0x8F, 0x5C, 0x00),
-                success: Color32::from_rgb(0x23, 0x7A, 0x50),
-                on_primary: Color32::WHITE,
+                // Darkened from #237A50 so status text stays above 4.5:1 on cream.
+                success: Color32::from_rgb(0x1F, 0x6B, 0x45),
+                on_primary: Color32::from_rgb(0xF4, 0xEB, 0xD3),
                 on_secondary: Color32::WHITE,
-                on_accent: Color32::WHITE,
+                on_accent: Color32::from_rgb(0x0A, 0x12, 0x48),
                 on_success: Color32::WHITE,
                 on_warning: Color32::WHITE,
                 on_error: Color32::WHITE,

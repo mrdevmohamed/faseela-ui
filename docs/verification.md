@@ -15,9 +15,13 @@ incorrect badge galley foreground, or the Arabic font installer replacing applic
 Private implementations now follow the public component responsibilities. The showcase has a small
 platform entry point, `app` owns its state/frame orchestration, `shell.rs` owns responsive chrome,
 `navigation.rs` owns section metadata, and each `app/demos/*.rs` owns one demo. Helpers and demo code
-stay in the example crate. The library still has no router, command bus, persistence model, global app
-state, window/docking controller or application lifecycle API. Existing `faseela_ui::buttons`,
-`forms`, `navigation`, `theme`, and `widgets` public paths are kept through their module re-exports.
+stay in the example crate. The library has no router, command bus, persistence model, global app
+state, window/docking controller or application lifecycle API. The 0.2.0 `app` module adds only
+presentation for those concerns: a responsive shell, a two-field settings value with a plain-text
+encoding, confirmation dialogs, and toast notifications. Applications still own routes, commands,
+and storage; the notes example shows one minimal wiring with `eframe` storage. Existing
+`faseela_ui::buttons`, `forms`, `navigation`, `theme`, and `widgets` public paths are kept through
+their module re-exports.
 
 | Module | Responsibility |
 | --- | --- |
@@ -27,7 +31,12 @@ state, window/docking controller or application lifecycle API. Existing `faseela
 | `widgets/{surface,badge,feedback,toolbar}.rs` | Surfaces, semantic badges, progress/status feedback and responsive command presentation. |
 | `theme/{presets,tokens,color,fonts}.rs` | Built-in themes, semantic API, contrast/interpolation and additive embedded fonts. |
 | `layout/{geometry,resize,toolbar}.rs` | Stateless geometry/fitting and a delta-returning divider. |
+| `app/{settings,shell}.rs` | Application settings value with text encoding, and the responsive sidebar/mobile shell with theme/direction controls. |
+| `dialogs.rs` | Centered confirmation/message window returning a per-frame response; the caller owns visibility. |
+| `toasts.rs` | Capped toast queue with expiry, repaint scheduling, and dismissal. |
+| `prelude.rs` | Re-exports of the most commonly used types. |
 | `app/demos/*.rs` | One public-API showcase section per module. |
+| `examples/notes` | A complete notes application built only from public APIs, with `eframe` storage persistence. |
 
 No new runtime crate dependency was added. The Arabic editing/display boundary is deliberately not
 misrepresented; see [Arabic support](arabic-support.md) for upstream feasibility and migration gates.
@@ -61,8 +70,8 @@ misrepresented; see [Arabic support](arabic-support.md) for upstream feasibility
 
 Automated evidence in this checkout:
 
-- 111 library unit tests, 12 public-API interaction/accessibility/Unicode integration tests, 16
-  rustdoc examples, and 14 showcase tests.
+- 128 library unit tests, 13 public-API interaction/accessibility/Unicode integration tests, 20
+  rustdoc examples, 3 notes-example tests, and 14 showcase tests.
 - Automated interaction events cover pointer and keyboard behavior, AccessKit node state, popup
   selection/dismissal, clipboard text and IME commit in egui's test harness. This does not assert
   native window-system focus behavior or native screen-reader announcements.
@@ -107,13 +116,22 @@ branch is pushed.
 
 ## Changes and compatibility
 
-There are no public signature or module path changes in this refactor. It improves runtime behavior of
-existing controls. Application callers depending on `response.changed()`, selected-state exposure in
-the same frame, tiny-width clipping, input/helper description relationships or preservation of fonts
-will see the intended correction. `ThemeTokens` layout and its preexisting migration note are
-unchanged. Index-based IDs continue to mean position; apps needing identity across reordering provide
-their own stable namespace/scope. The crate is `0.1.0`, and future breaking changes require release
-notes before 1.0.
+Version `0.2.0` adds the `app`, `dialogs`, `toasts`, and `prelude` modules; all
+new APIs are additive and no existing public signature or module path changes.
+Two visible changes are intentional:
+
+- `ThemePreset::FaseelaDark` and `ThemePreset::Light` now use the Faseela brand
+  palette (lapis `#0F196C`, gold `#EBC156`, cream `#F4EBD3`) instead of the old
+  green palette, matching the distro's Faseela-Dark/Light GTK themes. The old
+  green palette lives on in the `Forest` preset. All presets still pass the
+  crate's WCAG AA contrast tests.
+- `ThemePreset` gains `index()` and `next()` for settings storage and theme
+  cycling; `ThemeTokens` layout and its preexisting migration note are
+  unchanged.
+
+Index-based IDs continue to mean position; apps needing identity across
+reordering provide their own stable namespace/scope. The crate is pre-1.0,
+and future breaking changes require release notes before 1.0.
 
 ## Remaining work
 

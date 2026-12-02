@@ -6,10 +6,15 @@ and persistence.
 
 - **Stack:** Rust 2024, MSRV 1.95, egui/eframe 0.37, native and WebAssembly.
 - **Themes:** four presets backed by one semantic token set, including explicit `on_*` foreground
-  tokens and measured WCAG contrast.
+  tokens and measured WCAG contrast. The default `FaseelaDark` preset is the Faseela brand:
+  lapis `#0F196C` with gold `#EBC156` actions on cream `#F4EBD3` text.
 - **Components:** buttons, form controls, navigation, layout, feedback, and status widgets.
+- **Application frame:** a responsive shell with sidebar navigation, theme/direction settings,
+  dialogs, and toast notifications, so a GUI application starts from a frame instead of a
+  blank window.
 - **Showcase:** a real interactive application, not a gallery of static mockups, published with
-  Trunk on GitHub Pages.
+  Trunk on GitHub Pages. The `examples/notes` app shows the same APIs in a complete
+  application: notes with search, editing, delete confirmation, toasts, and persistence.
 
 ## Requirements
 
@@ -51,6 +56,10 @@ widgets use the same palette.
 
 | Module | Public components |
 | --- | --- |
+| `app` | `Shell`, `ShellState`, `ShellSection`, `AppSettings` (theme + direction, with a persistable encoding) |
+| `dialogs` | `Dialog`, `DialogResponse`, `confirm_dialog` |
+| `toasts` | `Toast`, `Toasts`, `ToastTone` |
+| `prelude` | The most commonly used types, for `use faseela_ui::prelude::*;` |
 | `buttons` | `Button` (primary, secondary, outline, ghost, destructive; small/medium/large; leading icon, selected, disabled, full width), `IconButton`, `ControlSize`, `IconButtonStyle` |
 | `forms` | `TextField`, `SearchField`, `Checkbox`, `Switch`, `RadioButton`, `RadioGroup`, `Select` |
 | `navigation` | `ButtonGroup`, `SegmentedControl`, `Breadcrumb`, `SelectionResponse`, `BreadcrumbResponse` |
@@ -234,6 +243,57 @@ Known limits:
 
 Keep source strings in logical Unicode order. Do not pass `display_text` output to `TextEdit`, store
 it, search it, or use it as a general-purpose text layout engine.
+
+## Building an application
+
+Start from the shell instead of a blank window. `Shell` draws the responsive
+sidebar/mobile frame and the theme/direction controls; the application owns
+its sections, state, and commands. `Dialog` confirms destructive actions and
+`Toasts` reports results, both without any new dependency.
+
+```rust
+use faseela_ui::{
+    app::{Shell, ShellSection, ShellState},
+    dialogs::Dialog,
+    toasts::{Toast, ToastTone, Toasts},
+};
+
+let sections = [ShellSection::new("Notes"), ShellSection::new("About")];
+let mut shell = ShellState::default();
+let mut toasts = Toasts::new();
+let mut show_delete = false;
+
+// Inside `eframe::App::ui`:
+Shell::new("My notes", &sections).show(ui, &mut shell, |ui, selected| {
+    ui.label(format!("Section {selected}"));
+});
+if show_delete {
+    let response = Dialog::new("Delete note")
+        .primary_label("Delete")
+        .show(ui.ctx(), |ui| {
+            ui.label("This cannot be undone.");
+        });
+    if response.confirmed {
+        toasts.push(Toast::new(ToastTone::Warning, "Note deleted"));
+    }
+    if response.closed() {
+        show_delete = false;
+    }
+}
+toasts.show(ui.ctx());
+```
+
+`AppSettings` (inside `ShellState`) holds the theme preset and direction, and
+`encode`/`decode` turn it into a short string the application persists in
+`eframe` storage or a config file. The complete working example is
+`examples/notes`: notes with search, editing, delete confirmation, toasts, and
+persistence.
+
+```bash
+cargo run -p faseela-ui-notes
+```
+
+See [docs/app.md](docs/app.md) for the full guide.
 
 ## Showcase
 

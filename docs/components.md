@@ -446,12 +446,43 @@ More than 4096 items also returns `NoSpace` before measuring labels. The overflo
 derived from the toolbar's explicit ID, independently of unrelated sibling widgets. Item IDs remain
 position-based, so callers own focus restoration when their command collection is reordered.
 
+## Application frame
+
+The `app`, `dialogs`, and `toasts` modules are the frame a GUI application
+starts from. See [Building an application](app.md) for the full guide.
+
+### `Shell` and `AppSettings`
+
+`Shell::new(title, sections).show(ui, &mut shell_state, content)` draws the
+responsive sidebar/mobile frame, applies `shell_state.settings` (theme preset
+and direction) every frame, and calls `content(ui, selected_index)` for the
+selected section. The sidebar footer holds the theme selector and the RTL
+switch. `AppSettings::encode`/`decode` persist those two fields as a short
+string in the application's own storage.
+
+### `Dialog`
+
+`Dialog::new(title).primary_label("Delete").show(ctx, body)` paints a centered
+window and returns `DialogResponse { confirmed, dismissed }`. The application
+owns the boolean that shows it and closes it when `response.closed()`.
+Escape dismisses. `confirm_dialog` is the plain-text shorthand.
+
+### `Toasts`
+
+`Toasts::new()` is a capped queue (four visible). `push(Toast::new(tone,
+title).message(..).duration(..))` and call `toasts.show(ctx)` every frame;
+toasts expire on their own, request the repaint that removes them, and can be
+dismissed early. Tones are `Info`, `Success`, `Warning`, and `Error`.
+
 ## Composition boundaries
 
-Dialogs, confirmation flows, popup/menu ownership, tables, and virtualized lists should currently use
-egui's `Modal`, `Popup`, menu, `Grid`, and `ScrollArea` primitives with the active theme. This audit
-found no demonstrated gap that justified duplicating them behind Faseela wrappers. Application
-commands, cancellation policy, collection identity, validation, and routing remain caller-owned.
+Tables and virtualized lists should currently use egui's `Grid` and
+`ScrollArea` primitives with the active theme. Dialogs, confirmation flows,
+and toasts now have Faseela wrappers (`dialogs`, `toasts`) because building
+GUI applications needs one standard confirm-and-report flow; popup/menu
+ownership stays with egui's `Popup` and menu primitives. Application
+commands, cancellation policy, collection identity, validation, and routing
+remain caller-owned.
 
 ### `toolbar`
 

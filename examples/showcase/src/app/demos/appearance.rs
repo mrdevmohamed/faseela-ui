@@ -53,10 +53,10 @@ impl Showcase {
             ui.add_space(8.0);
             ui.horizontal_wrapped(|ui| {
                 for (name, color) in [
-                    ("Deep", palette::BACKGROUND),
-                    ("Green", palette::PRIMARY),
-                    ("Mint", palette::PRIMARY_LIGHT),
-                    ("Gold", palette::ACCENT),
+                    ("Lapis deep", palette::BACKGROUND),
+                    ("Gold", palette::PRIMARY),
+                    ("Pale gold", palette::PRIMARY_LIGHT),
+                    ("Cream", palette::SURFACE),
                 ] {
                     palette_swatch(ui, name, color, tokens);
                 }

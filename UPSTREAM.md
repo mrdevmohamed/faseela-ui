@@ -74,6 +74,11 @@ application behavior into the reusable library.
   `LoadingIndicator`, `StatusIndicator`, `Separator`, `Tooltip`, `EmptyState`, and the responsive
   `toolbar` / `toolbar_response` widgets. It copies no upstream source. The toolbar uses egui's
   public `MenuButton`/`Button` widgets so overflow commands stay reachable.
+- `crates/faseela-ui/src/app/`, `crates/faseela-ui/src/dialogs.rs`, and
+  `crates/faseela-ui/src/toasts.rs` are Faseela-owned. They build the responsive application
+  shell, settings encoding, confirmation dialogs, and toast notifications on egui's public
+  `Window`, `Area`, `ScrollArea`, and interaction APIs, following the showcase's shell pattern.
+  They copy no upstream source and introduce no router, command bus, or persistence model.
 - `crates/faseela-ui/src/forms/` is Faseela-owned. It builds text fields, search fields,
   checkboxes, switches, radio buttons, radio groups, and selects on egui's public `TextEdit`,
   `ComboBox`, and interaction APIs. It borrows application-owned values and does not introduce a
