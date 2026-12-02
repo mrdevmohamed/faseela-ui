@@ -308,6 +308,9 @@ toasts.show(ui.ctx());
 `eframe` storage or a config file. The complete working example is
 `examples/notes`: notes with search, editing, delete confirmation, toasts,
 persistence, a command bus, a shared store, and a Statistics extension.
+`examples/tasks` is a second complete app: a to-do list with All / Today /
+Done views driven by the router, priorities, due-today flags, a Progress
+extension, and the same persistence and lifecycle wiring.
 
 Navigation between views is a [`Router`]: push a route such as `/notes/3`
 when the user opens something, go back when they dismiss it, and read the
