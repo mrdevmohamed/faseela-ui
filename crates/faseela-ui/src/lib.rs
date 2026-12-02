@@ -18,6 +18,7 @@ pub mod icons;
 pub mod layout;
 pub mod lifecycle;
 pub mod navigation;
+pub mod palette;
 pub mod prelude;
 pub mod router;
 pub mod state;

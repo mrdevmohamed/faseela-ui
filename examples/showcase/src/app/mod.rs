@@ -4,7 +4,7 @@ mod helpers;
 mod navigation;
 mod shell;
 
-use eframe::egui::{self, Ui};
+use eframe::egui::{self, Key, Modifiers, Ui};
 use faseela_ui::{
     commands::CommandBus,
     dialogs::Dialog,
@@ -12,6 +12,7 @@ use faseela_ui::{
     dock::DockState,
     layout::SplitSize,
     lifecycle::Lifecycle,
+    palette::{CommandPalette, PaletteItem},
     router::Router,
     state::AppState,
     theme::{self, ThemePreset},
@@ -75,6 +76,8 @@ pub(crate) struct Showcase {
     state: AppState,
     lifecycle: Lifecycle,
     lifecycle_note: String,
+    palette: CommandPalette,
+    show_palette: bool,
 }
 
 impl Default for Showcase {
@@ -116,6 +119,27 @@ impl Default for Showcase {
             state: AppState::new(),
             lifecycle: Lifecycle::new(),
             lifecycle_note: "Not started yet.".to_owned(),
+            palette: CommandPalette::new(vec![
+                PaletteItem::new("section:overview", "Go to Overview")
+                    .subtitle("Show the overview section")
+                    .keywords(["home"]),
+                PaletteItem::new("section:navigation", "Go to Navigation")
+                    .subtitle("Show the navigation section")
+                    .keywords(["router", "state"]),
+                PaletteItem::new("section:feedback", "Go to Feedback")
+                    .subtitle("Show the feedback section")
+                    .keywords(["toasts", "dialogs"]),
+                PaletteItem::new("theme", "Toggle theme")
+                    .subtitle("Cycle to the next theme preset")
+                    .keywords(["dark", "light", "color"]),
+                PaletteItem::new("direction", "Toggle direction")
+                    .subtitle("Switch left-to-right and right-to-left")
+                    .keywords(["rtl", "arabic"]),
+                PaletteItem::new("dialog", "Show demo dialog")
+                    .subtitle("Open the shared Dialog component")
+                    .keywords(["modal", "confirm"]),
+            ]),
+            show_palette: false,
         }
     }
 }
@@ -129,6 +153,15 @@ impl eframe::App for Showcase {
 impl Showcase {
     pub(crate) fn show(&mut self, ui: &mut egui::Ui) {
         self.sync_theme(ui);
+
+        // Ctrl+K (Cmd+K on macOS) opens the command palette.
+        if ui
+            .ctx()
+            .input_mut(|input| input.consume_key(Modifiers::COMMAND, Key::K))
+        {
+            self.show_palette = true;
+            self.palette.clear_query();
+        }
 
         let available = ui.available_size();
         let tokens = theme::active_tokens(ui.ctx());
@@ -169,6 +202,16 @@ impl Showcase {
                 self.last_action = "Demo dialog dismissed.".to_owned();
             }
         }
+        if self.show_palette {
+            let response = self.palette.show(ui.ctx());
+            if let Some(id) = response.selected {
+                self.show_palette = false;
+                self.run_palette_command(&id);
+            }
+            if response.dismissed {
+                self.show_palette = false;
+            }
+        }
         // Drain dispatched commands once per frame, in order, and keep the
         // last five in the log the command-bus card shows.
         for command in self.commands.drain() {
@@ -188,6 +231,39 @@ impl Showcase {
             self.applied_theme = Some(self.selected_theme);
             ui.ctx().request_repaint();
         }
+    }
+
+    /// Run the palette item with this id.
+    fn run_palette_command(&mut self, id: &str) {
+        match id {
+            "section:overview" => self.selected_section = 0,
+            "section:navigation" => self.selected_section = 4,
+            "section:feedback" => self.selected_section = 6,
+            "theme" => {
+                self.selected_theme = self.selected_theme.next();
+                self.last_action = format!("Theme set to {:?}.", self.selected_theme);
+                return;
+            }
+            "direction" => {
+                self.rtl = !self.rtl;
+                self.last_action = format!(
+                    "Direction set to {}.",
+                    if self.rtl {
+                        "right-to-left"
+                    } else {
+                        "left-to-right"
+                    }
+                );
+                return;
+            }
+            "dialog" => {
+                self.show_demo_dialog = true;
+                self.last_action = "Demo dialog opened.".to_owned();
+                return;
+            }
+            _ => {}
+        }
+        self.last_action = format!("Palette ran “{id}”.");
     }
 
     fn select_section(&mut self, index: usize) {

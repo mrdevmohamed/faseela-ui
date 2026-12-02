@@ -14,7 +14,7 @@
 //! stored with a hand-rolled tab-separated encoding (see
 //! [`encode_notes`]/[`decode_notes`]); there is no database and no new
 //! dependency.
-use eframe::egui::{self, Id, RichText, Ui};
+use eframe::egui::{self, Id, Key, Modifiers, RichText, Ui};
 use faseela_ui::{
     app::{AppSettings, Shell, ShellSection, ShellState},
     buttons::{Button, ButtonVariant, ControlSize},
@@ -26,6 +26,7 @@ use faseela_ui::{
     extensions::{Extension, ExtensionRegistry},
     forms::{SearchField, TextField},
     lifecycle::{CloseDecision, Lifecycle, LifecyclePhase},
+    palette::{CommandPalette, PaletteItem},
     router::Router,
     state::AppState,
     store::Store,
@@ -85,6 +86,8 @@ pub struct NotesApp {
     state: AppState,
     dock: DockState,
     lifecycle: Lifecycle,
+    palette: CommandPalette,
+    show_palette: bool,
     extensions: ExtensionRegistry<NoteCommand>,
     notes: Vec<Note>,
     editor: Editor,
@@ -216,6 +219,8 @@ impl Default for NotesApp {
             state,
             dock: default_dock(),
             lifecycle: Lifecycle::new(),
+            palette: CommandPalette::new(palette_items(&notes)),
+            show_palette: false,
             extensions,
             notes,
             editor,
@@ -282,6 +287,8 @@ impl NotesApp {
             state,
             dock,
             lifecycle: Lifecycle::new(),
+            palette: CommandPalette::new(palette_items(&notes)),
+            show_palette: false,
             extensions,
             notes,
             editor: Editor::default(),
@@ -307,6 +314,20 @@ impl NotesApp {
 
 impl eframe::App for NotesApp {
     fn ui(&mut self, ui: &mut Ui, frame: &mut eframe::Frame) {
+        // Ctrl+K (Cmd+K on macOS) opens the command palette.
+        if ui
+            .ctx()
+            .input_mut(|input| input.consume_key(Modifiers::COMMAND, Key::K))
+        {
+            self.show_palette = true;
+            self.palette.clear_query();
+        }
+        // The palette lists the current notes; rebuild it only when it
+        // changed, so the user's query and selection survive across frames.
+        let items = palette_items(&self.notes);
+        if self.palette.items() != items.as_slice() {
+            self.palette.set_items(items);
+        }
         // The first frame moves the lifecycle from Starting to Running.
         self.lifecycle.start();
         // The window close goes through the lifecycle: a clean app closes
@@ -364,6 +385,8 @@ impl eframe::App for NotesApp {
             state,
             dock,
             lifecycle,
+            palette,
+            show_palette,
             extensions,
             notes,
             editor,
@@ -374,7 +397,7 @@ impl eframe::App for NotesApp {
             toasts,
         } = self;
         Shell::new("Faseela Notes", &sections)
-            .subtitle("faseela-ui 0.7")
+            .subtitle("faseela-ui 0.8")
             .show(ui, shell, |ui, selected| match selected {
                 0 => notes_section(
                     ui,
@@ -382,6 +405,8 @@ impl eframe::App for NotesApp {
                         router: &mut *router,
                         commands: &mut *commands,
                         dock: &mut *dock,
+                        palette: &mut *palette,
+                        show_palette: &mut *show_palette,
                         notes: &mut *notes,
                         editor: &mut *editor,
                         search: &mut *search,
@@ -405,6 +430,32 @@ impl eframe::App for NotesApp {
             });
 
         // Handle commands drained from view code, in dispatch order.
+        // The command palette runs its selected id as a command, so it is
+        // rendered (and dispatched) before the drain loop.
+        if *show_palette {
+            let response = palette.show(ui.ctx());
+            if let Some(id) = response.selected {
+                *show_palette = false;
+                if let Some(index) = id
+                    .strip_prefix("open:")
+                    .and_then(|index| index.parse::<usize>().ok())
+                {
+                    commands.dispatch(NoteCommand::Open(index));
+                } else {
+                    match id.as_str() {
+                        "new" => commands.dispatch(NoteCommand::New),
+                        "save" => commands.dispatch(NoteCommand::Save),
+                        "delete" => commands.dispatch(NoteCommand::Delete),
+                        "back" => commands.dispatch(NoteCommand::Back),
+                        _ => {}
+                    }
+                }
+            }
+            if response.dismissed {
+                *show_palette = false;
+            }
+        }
+
         // Extensions get the first chance at each command.
         for command in commands.drain() {
             let mut ctx = AppContext::new(
@@ -518,9 +569,38 @@ struct NotesView<'a> {
     router: &'a mut Router,
     commands: &'a mut CommandBus<NoteCommand>,
     dock: &'a mut DockState,
+    palette: &'a mut CommandPalette,
+    show_palette: &'a mut bool,
     notes: &'a mut Vec<Note>,
     editor: &'a mut Editor,
     search: &'a mut String,
+}
+
+/// The palette's items: the note commands, then one "Open" entry per
+/// note. The item order is the palette's tie-break order.
+fn palette_items(notes: &[Note]) -> Vec<PaletteItem> {
+    let mut items = vec![
+        PaletteItem::new("new", "New note")
+            .subtitle("Create a blank note")
+            .keywords(["create", "add"]),
+        PaletteItem::new("save", "Save note")
+            .subtitle("Apply the editor draft")
+            .keywords(["apply"]),
+        PaletteItem::new("back", "All notes")
+            .subtitle("Back to the list")
+            .keywords(["list"]),
+        PaletteItem::new("delete", "Delete note")
+            .subtitle("Delete the open note")
+            .keywords(["remove"]),
+    ];
+    for (index, note) in notes.iter().enumerate() {
+        items.push(
+            PaletteItem::new(format!("open:{index}"), format!("Open “{}”", note.title))
+                .subtitle("Jump to this note")
+                .keywords(["go to", "jump"]),
+        );
+    }
+    items
 }
 
 fn notes_section(ui: &mut Ui, view: NotesView<'_>) {
@@ -528,6 +608,8 @@ fn notes_section(ui: &mut Ui, view: NotesView<'_>) {
         router,
         commands,
         dock,
+        palette,
+        show_palette,
         notes,
         editor,
         search,
@@ -567,6 +649,16 @@ fn notes_section(ui: &mut Ui, view: NotesView<'_>) {
             .clicked()
         {
             commands.dispatch(NoteCommand::New);
+        }
+        if Button::new("Commands ⌘K")
+            .variant(ButtonVariant::Outline)
+            .size(ControlSize::Small)
+            .id(Id::unique("notes-palette"))
+            .show(ui)
+            .clicked()
+        {
+            palette.clear_query();
+            *show_palette = true;
         }
     });
     ui.add_space(8.0);
@@ -697,10 +789,12 @@ fn about_section(ui: &mut Ui, note_count: usize, phase: LifecyclePhase) {
         ui.add_space(8.0);
         ui.label(format!("Lifecycle phase: {phase:?}"));
         ui.add_space(8.0);
+        ui.label("Press Ctrl+K (Cmd+K on macOS) for the command palette.");
+        ui.add_space(8.0);
         ui.label(
             RichText::new(format!(
-                "Built with faseela-ui 0.7 — Shell, Dialog, Toasts, Router, CommandBus, \
-                Store, extensions, docking, lifecycle, forms, and theme. \
+                "Built with faseela-ui 0.8 — Shell, Dialog, Toasts, Router, CommandBus, \
+                Store, extensions, docking, lifecycle, command palette, forms, and theme. \
                 Active preset: {}. Direction: {}.",
                 theme::active_preset(ui.ctx()).label(),
                 if direction::is_rtl(ui) { "RTL" } else { "LTR" }
