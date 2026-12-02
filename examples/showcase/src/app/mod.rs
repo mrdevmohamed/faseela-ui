@@ -14,6 +14,7 @@ use faseela_ui::{
     lifecycle::Lifecycle,
     palette::{CommandPalette, PaletteItem},
     router::Router,
+    shortcuts::ShortcutRegistry,
     state::AppState,
     theme::{self, ThemePreset},
     toasts::{Toast, ToastTone, Toasts},
@@ -21,11 +22,12 @@ use faseela_ui::{
 
 /// Demo commands for the command-bus card: dispatched from the buttons,
 /// drained once per frame in [`Showcase::show`].
-#[derive(Clone, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum DemoCommand {
     Ping,
     Save,
     Delete,
+    TogglePalette,
 }
 
 /// Demo shared state for the app-state card: a counter any part of the app
@@ -78,6 +80,7 @@ pub(crate) struct Showcase {
     lifecycle_note: String,
     palette: CommandPalette,
     show_palette: bool,
+    shortcuts: ShortcutRegistry<DemoCommand>,
 }
 
 impl Default for Showcase {
@@ -140,6 +143,18 @@ impl Default for Showcase {
                     .keywords(["modal", "confirm"]),
             ]),
             show_palette: false,
+            shortcuts: {
+                let mut shortcuts = ShortcutRegistry::new();
+                shortcuts.bind(
+                    egui::KeyboardShortcut::new(Modifiers::COMMAND, Key::S),
+                    DemoCommand::Save,
+                );
+                shortcuts.bind(
+                    egui::KeyboardShortcut::new(Modifiers::COMMAND, Key::K),
+                    DemoCommand::TogglePalette,
+                );
+                shortcuts
+            },
         }
     }
 }
@@ -154,13 +169,10 @@ impl Showcase {
     pub(crate) fn show(&mut self, ui: &mut egui::Ui) {
         self.sync_theme(ui);
 
-        // Ctrl+K (Cmd+K on macOS) opens the command palette.
-        if ui
-            .ctx()
-            .input_mut(|input| input.consume_key(Modifiers::COMMAND, Key::K))
-        {
-            self.show_palette = true;
-            self.palette.clear_query();
+        // Shortcuts are polled once per frame and dispatched as commands,
+        // so they go through the same drain loop as every other action.
+        if let Some(command) = self.shortcuts.poll(ui.ctx()) {
+            self.commands.dispatch(command);
         }
 
         let available = ui.available_size();
@@ -218,6 +230,12 @@ impl Showcase {
             self.command_log.push(format!("{command:?}"));
             if self.command_log.len() > 5 {
                 self.command_log.remove(0);
+            }
+            if command == DemoCommand::TogglePalette {
+                self.show_palette = !self.show_palette;
+                if self.show_palette {
+                    self.palette.clear_query();
+                }
             }
         }
         self.toasts.show(ui.ctx());

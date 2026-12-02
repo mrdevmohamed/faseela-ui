@@ -14,7 +14,7 @@
 //! stored with a hand-rolled tab-separated encoding (see
 //! [`encode_notes`]/[`decode_notes`]); there is no database and no new
 //! dependency.
-use eframe::egui::{self, Id, Key, Modifiers, RichText, Ui};
+use eframe::egui::{self, Id, Key, KeyboardShortcut, Modifiers, RichText, Ui};
 use faseela_ui::{
     app::{AppSettings, Shell, ShellSection, ShellState},
     buttons::{Button, ButtonVariant, ControlSize},
@@ -28,6 +28,7 @@ use faseela_ui::{
     lifecycle::{CloseDecision, Lifecycle, LifecyclePhase},
     palette::{CommandPalette, PaletteItem},
     router::Router,
+    shortcuts::ShortcutRegistry,
     state::AppState,
     store::Store,
     theme,
@@ -76,6 +77,8 @@ enum NoteCommand {
     Delete,
     /// Go back to the previous route, or to the list when there is none.
     Back,
+    /// Open the command palette when it is closed, close it when open.
+    TogglePalette,
 }
 
 pub struct NotesApp {
@@ -88,6 +91,7 @@ pub struct NotesApp {
     lifecycle: Lifecycle,
     palette: CommandPalette,
     show_palette: bool,
+    shortcuts: ShortcutRegistry<NoteCommand>,
     extensions: ExtensionRegistry<NoteCommand>,
     notes: Vec<Note>,
     editor: Editor,
@@ -162,6 +166,24 @@ fn update_stats(state: &mut AppState, notes: &[Note]) {
     });
 }
 
+/// The notes app's keyboard shortcuts: save, new note, and the palette.
+fn default_shortcuts() -> ShortcutRegistry<NoteCommand> {
+    let mut shortcuts = ShortcutRegistry::new();
+    shortcuts.bind(
+        KeyboardShortcut::new(Modifiers::COMMAND, Key::S),
+        NoteCommand::Save,
+    );
+    shortcuts.bind(
+        KeyboardShortcut::new(Modifiers::COMMAND, Key::N),
+        NoteCommand::New,
+    );
+    shortcuts.bind(
+        KeyboardShortcut::new(Modifiers::COMMAND, Key::K),
+        NoteCommand::TogglePalette,
+    );
+    shortcuts
+}
+
 /// The default dock: the note list on the left, the editor on the right.
 fn default_dock() -> DockState {
     let mut dock = DockState::new("list");
@@ -221,6 +243,7 @@ impl Default for NotesApp {
             lifecycle: Lifecycle::new(),
             palette: CommandPalette::new(palette_items(&notes)),
             show_palette: false,
+            shortcuts: default_shortcuts(),
             extensions,
             notes,
             editor,
@@ -289,6 +312,7 @@ impl NotesApp {
             lifecycle: Lifecycle::new(),
             palette: CommandPalette::new(palette_items(&notes)),
             show_palette: false,
+            shortcuts: default_shortcuts(),
             extensions,
             notes,
             editor: Editor::default(),
@@ -314,13 +338,10 @@ impl NotesApp {
 
 impl eframe::App for NotesApp {
     fn ui(&mut self, ui: &mut Ui, frame: &mut eframe::Frame) {
-        // Ctrl+K (Cmd+K on macOS) opens the command palette.
-        if ui
-            .ctx()
-            .input_mut(|input| input.consume_key(Modifiers::COMMAND, Key::K))
-        {
-            self.show_palette = true;
-            self.palette.clear_query();
+        // Shortcuts are polled once per frame and dispatched as commands,
+        // so they go through the same drain loop as every other action.
+        if let Some(command) = self.shortcuts.poll(ui.ctx()) {
+            self.commands.dispatch(command);
         }
         // The palette lists the current notes; rebuild it only when it
         // changed, so the user's query and selection survive across frames.
@@ -387,6 +408,7 @@ impl eframe::App for NotesApp {
             lifecycle,
             palette,
             show_palette,
+            shortcuts: _,
             extensions,
             notes,
             editor,
@@ -397,7 +419,7 @@ impl eframe::App for NotesApp {
             toasts,
         } = self;
         Shell::new("Faseela Notes", &sections)
-            .subtitle("faseela-ui 0.8")
+            .subtitle("faseela-ui 0.9")
             .show(ui, shell, |ui, selected| match selected {
                 0 => notes_section(
                     ui,
@@ -501,6 +523,12 @@ impl eframe::App for NotesApp {
                 NoteCommand::Back => {
                     if !router.back() {
                         router.push("/");
+                    }
+                }
+                NoteCommand::TogglePalette => {
+                    *show_palette = !*show_palette;
+                    if *show_palette {
+                        palette.clear_query();
                     }
                 }
             }
@@ -789,12 +817,12 @@ fn about_section(ui: &mut Ui, note_count: usize, phase: LifecyclePhase) {
         ui.add_space(8.0);
         ui.label(format!("Lifecycle phase: {phase:?}"));
         ui.add_space(8.0);
-        ui.label("Press Ctrl+K (Cmd+K on macOS) for the command palette.");
+        ui.label("Shortcuts: Ctrl+S saves, Ctrl+N makes a new note, Ctrl+K (Cmd+K on macOS) opens the command palette.");
         ui.add_space(8.0);
         ui.label(
             RichText::new(format!(
-                "Built with faseela-ui 0.8 — Shell, Dialog, Toasts, Router, CommandBus, \
-                Store, extensions, docking, lifecycle, command palette, forms, and theme. \
+                "Built with faseela-ui 0.9 — Shell, Dialog, Toasts, Router, CommandBus, \
+                Store, extensions, docking, lifecycle, command palette, shortcuts, forms, and theme. \
                 Active preset: {}. Direction: {}.",
                 theme::active_preset(ui.ctx()).label(),
                 if direction::is_rtl(ui) { "RTL" } else { "LTR" }

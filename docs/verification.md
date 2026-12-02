@@ -35,7 +35,13 @@ unsaved-changes gate on close); the notes example wires its window close
 through it. The 0.8.0 `palette` module adds the command palette (fuzzy
 search over the application's commands with keyboard navigation, opened
 with Ctrl+K); selecting an item returns its id, and the notes example
-dispatches it as a `NoteCommand`. Applications still own routes' meaning,
+dispatches it as a `NoteCommand`. The 0.9.0 `shortcuts` module adds the
+keyboard-shortcut registry (`ShortcutRegistry`, `parse_shortcut`,
+`format_shortcut`): bindings from shortcuts to commands on the bus, polled
+once per frame, with the most-specific binding checked first and
+text-editing shortcuts skipped while a field has focus. The notes example
+binds Ctrl+S/Ctrl+N/Ctrl+K through it, and the showcase lists its bindings
+in a feedback card. Applications still own routes' meaning,
 command types, and where the store's encoding is persisted; the notes example
 shows one minimal wiring with `eframe` storage, including a Statistics
 extension that reads its numbers from the shared state. Existing
@@ -54,6 +60,7 @@ their module re-exports.
 | `router.rs` | Normalized routes with `:param` matching and a back/forward history stack. No query strings, guards, or storage. |
 | `commands.rs` | FIFO queue of the application's commands; view code dispatches, the application drains once per frame. |
 | `store.rs` | Typed key/value storage with a deterministic plain-text encoding for persistence and extension sharing. |
+| `shortcuts.rs` | Keyboard shortcuts: a binding table from shortcuts to commands on the bus, polled once per frame; `parse_shortcut`/`format_shortcut` for shortcut text. Built on egui's own `KeyboardShortcut`. |
 | `palette.rs` | Command palette: fuzzy-searched commands with keyboard navigation (Ctrl+K), rendered as a centered window; selecting an item returns its id for the application to run. |
 | `lifecycle.rs` | Application lifecycle: starting/running/closing/closed phases with an unsaved-changes gate on close. |
 | `dock.rs` | Dockable panels: a split tree of tabbed leaves with split/close/move/select, draggable dividers, and a one-string layout encoding. |
@@ -98,7 +105,7 @@ misrepresented; see [Arabic support](arabic-support.md) for upstream feasibility
 
 Automated evidence in this checkout:
 
-- 177 library unit tests, 13 public-API interaction/accessibility/Unicode integration tests, 29
+- 184 library unit tests, 13 public-API interaction/accessibility/Unicode integration tests, 30
   rustdoc examples, 3 notes-example tests, and 14 showcase tests.
 - Automated interaction events cover pointer and keyboard behavior, AccessKit node state, popup
   selection/dismissal, clipboard text and IME commit in egui's test harness. This does not assert
@@ -143,6 +150,13 @@ the basic browser captures are uploaded as an artifact; run IDs are available fr
 branch is pushed.
 
 ## Changes and compatibility
+
+Version `0.9.0` adds the `shortcuts` module (`ShortcutRegistry`,
+`Shortcut`, `parse_shortcut`, `format_shortcut`) and re-exports it from
+the `prelude`; the notes example binds Ctrl+S/Ctrl+N/Ctrl+K through the
+registry (Ctrl+K is now a `NoteCommand::TogglePalette` instead of a
+one-off handler), and the showcase gains a shortcuts card. No breaking
+change.
 
 Version `0.8.0` adds the `palette` module (`CommandPalette`,
 `PaletteItem`, `PaletteResponse`, `fuzzy_score`) and re-exports it from

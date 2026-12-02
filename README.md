@@ -64,6 +64,7 @@ widgets use the same palette.
 | `dock` | `DockState` (dockable panels: a split tree of tabbed leaves, draggable dividers, one-string layout encoding) |
 | `lifecycle` | `Lifecycle` (application lifecycle: starting/running/closing/closed phases with an unsaved-changes gate on close) |
 | `palette` | `CommandPalette` (command palette: fuzzy-searched commands with keyboard navigation, opened with Ctrl+K) |
+| `shortcuts` | `ShortcutRegistry` (keyboard shortcuts bound to commands on the bus, polled once per frame; `parse_shortcut`/`format_shortcut` for shortcut text) |
 | `context` | `AppContext` (one borrowed handle over router, command bus, toasts, store, and state) |
 | `extensions` | `Extension`, `ExtensionRegistry` (add-ons: sidebar sections, command handling, rendering, lifecycle) |
 | `dialogs` | `Dialog`, `DialogResponse`, `confirm_dialog` |
@@ -322,7 +323,10 @@ running, closing, closed — a close request closes at once when clean and
 asks first when dirty. The notes example wires the window close through it.
 Commands are searchable in a [`CommandPalette`] (Ctrl+K): fuzzy-matched
 items with keyboard navigation, whose selection dispatches a command on the
-bus. Add-ons are [`Extension`]s registered in an [`ExtensionRegistry`]: they add
+bus. Keys are bound to commands in a [`ShortcutRegistry`] — Ctrl+S saves,
+Ctrl+N makes a new note, Ctrl+K toggles the palette — polled once per frame
+and dispatched on the same bus, so every action has exactly one path.
+Add-ons are [`Extension`]s registered in an [`ExtensionRegistry`]: they add
 sidebar sections, handle drained commands, and render their own content,
 all through one borrowed [`AppContext`] (router, bus, toasts, store, state). The
 notes example ships a Statistics extension as the pattern to copy.
