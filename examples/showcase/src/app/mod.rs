@@ -6,6 +6,7 @@ mod shell;
 
 use eframe::egui::{self, Ui};
 use faseela_ui::{
+    commands::CommandBus,
     dialogs::Dialog,
     direction::{self, Direction},
     layout::SplitSize,
@@ -13,6 +14,15 @@ use faseela_ui::{
     theme::{self, ThemePreset},
     toasts::{Toast, ToastTone, Toasts},
 };
+
+/// Demo commands for the command-bus card: dispatched from the buttons,
+/// drained once per frame in [`Showcase::show`].
+#[derive(Clone, Debug)]
+pub(crate) enum DemoCommand {
+    Ping,
+    Save,
+    Delete,
+}
 use navigation::SECTIONS;
 use shell::MOBILE_BREAKPOINT;
 
@@ -51,6 +61,8 @@ pub(crate) struct Showcase {
     toasts: Toasts,
     show_demo_dialog: bool,
     router: Router,
+    commands: CommandBus<DemoCommand>,
+    command_log: Vec<String>,
 }
 
 impl Default for Showcase {
@@ -86,6 +98,8 @@ impl Default for Showcase {
             toasts: Toasts::new(),
             show_demo_dialog: false,
             router: Router::new("/"),
+            commands: CommandBus::new(),
+            command_log: Vec::new(),
         }
     }
 }
@@ -137,6 +151,14 @@ impl Showcase {
             } else if response.dismissed {
                 self.show_demo_dialog = false;
                 self.last_action = "Demo dialog dismissed.".to_owned();
+            }
+        }
+        // Drain dispatched commands once per frame, in order, and keep the
+        // last five in the log the command-bus card shows.
+        for command in self.commands.drain() {
+            self.command_log.push(format!("{command:?}"));
+            if self.command_log.len() > 5 {
+                self.command_log.remove(0);
             }
         }
         self.toasts.show(ui.ctx());

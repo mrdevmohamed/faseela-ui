@@ -82,6 +82,13 @@ application behavior into the reusable library.
 - `crates/faseela-ui/src/router.rs` is Faseela-owned, dependency-free, and uses
   only the standard library. It normalizes paths, matches `:param` segments,
   and keeps a back/forward history stack; it copies no upstream source.
+- `crates/faseela-ui/src/commands.rs`, `crates/faseela-ui/src/store.rs`,
+  `crates/faseela-ui/src/context.rs`, and `crates/faseela-ui/src/extensions.rs`
+  are Faseela-owned and dependency-free. They add the application frame —
+  a FIFO command queue, a typed key/value store with a plain-text encoding,
+  one borrowed context handle over the shared pieces, and an extension
+  registry — using only the standard library (plus egui's `Ui` for extension
+  rendering); they copy no upstream source.
 - `crates/faseela-ui/src/forms/` is Faseela-owned. It builds text fields, search fields,
   checkboxes, switches, radio buttons, radio groups, and selects on egui's public `TextEdit`,
   `ComboBox`, and interaction APIs. It borrows application-owned values and does not introduce a

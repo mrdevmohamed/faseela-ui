@@ -184,5 +184,56 @@ impl Showcase {
                 }
             });
         });
+
+        ui.add_space(12.0);
+        card(ui, |ui| {
+            SectionHeader::new("Command bus")
+                .caption("Buttons dispatch commands; the app drains them once per frame, in order.")
+                .show(ui);
+            ui.add_space(8.0);
+            ui.horizontal_wrapped(|ui| {
+                if Button::new("Dispatch Ping")
+                    .variant(ButtonVariant::Outline)
+                    .size(ControlSize::Small)
+                    .id(Id::unique("showcase-command-ping"))
+                    .show(ui)
+                    .clicked()
+                {
+                    self.commands.dispatch(DemoCommand::Ping);
+                }
+                if Button::new("Dispatch Save")
+                    .variant(ButtonVariant::Outline)
+                    .size(ControlSize::Small)
+                    .id(Id::unique("showcase-command-save"))
+                    .show(ui)
+                    .clicked()
+                {
+                    self.commands.dispatch(DemoCommand::Save);
+                }
+                if Button::new("Dispatch Delete")
+                    .variant(ButtonVariant::Outline)
+                    .size(ControlSize::Small)
+                    .id(Id::unique("showcase-command-delete"))
+                    .show(ui)
+                    .clicked()
+                {
+                    self.commands.dispatch(DemoCommand::Delete);
+                }
+            });
+            ui.add_space(8.0);
+            if self.command_log.is_empty() {
+                ui.label(
+                    RichText::new("No commands handled yet — dispatch one above.")
+                        .size(11.0)
+                        .color(tokens.muted_text),
+                );
+            } else {
+                ui.label(
+                    RichText::new(format!("Handled: {}", self.command_log.join(" → ")))
+                        .size(11.0)
+                        .color(tokens.text),
+                );
+            }
+        });
     }
 }

@@ -4,24 +4,30 @@
 //! It exercises the pieces an application needs beyond single widgets: the
 //! [`Shell`] frame with theme/direction settings, [`Dialog`] confirmation,
 //! [`Toasts`] feedback, [`Router`] navigation between the note list and the
-//! open note, and persistence through `eframe` storage. Notes are
-//! stored with a hand-rolled tab-separated encoding (see
-//! [`encode_notes`]/[`decode_notes`]); there is no database and no new
-//! dependency.
+//! open note, a [`CommandBus`] so view code dispatches commands instead of
+//! mutating state, a [`Store`] holding notes, settings, and the numbers the
+//! [`StatsExtension`] shows, and an [`ExtensionRegistry`] the application
+//! loads that extension into. Notes are stored with a hand-rolled
+//! tab-separated encoding (see [`encode_notes`]/[`decode_notes`]); there is
+//! no database and no new dependency.
 use eframe::egui::{self, Id, RichText, Ui};
 use faseela_ui::{
-    app::{Shell, ShellSection, ShellState},
+    app::{AppSettings, Shell, ShellSection, ShellState},
     buttons::{Button, ButtonVariant, ControlSize},
+    commands::CommandBus,
+    context::AppContext,
     dialogs::Dialog,
     direction,
+    extensions::{Extension, ExtensionRegistry},
     forms::{SearchField, TextField},
     router::Router,
+    store::Store,
     theme,
     toasts::{Toast, ToastTone, Toasts},
     widgets::{Card, EmptyState, SectionHeader},
 };
 
-const STORAGE_KEY: &str = "faseela-notes-v1";
+const STORAGE_KEY: &str = "faseela-notes-v2";
 
 /// One note: application-owned data, not library state.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -48,15 +54,85 @@ impl Editor {
     }
 }
 
+/// Application commands, dispatched from view code and handled once per
+/// frame in `NotesApp::ui` after the shell draws.
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum NoteCommand {
+    /// Open the note at this index (select it and push its route).
+    Open(usize),
+    /// Create a new note and open it.
+    New,
+    /// Apply the editor draft to the open note.
+    Save,
+    /// Ask for confirmation before deleting the open note.
+    Delete,
+    /// Go back to the previous route, or to the list when there is none.
+    Back,
+}
+
 pub struct NotesApp {
     shell: ShellState,
     router: Router,
+    commands: CommandBus<NoteCommand>,
+    store: Store,
+    extensions: ExtensionRegistry<NoteCommand>,
     notes: Vec<Note>,
     editor: Editor,
     search: String,
     show_delete: bool,
     dirty: bool,
     toasts: Toasts,
+}
+
+/// An example extension: a Statistics section that reads its numbers from
+/// the shared store, which the application keeps up to date.
+struct StatsExtension;
+
+impl Extension<NoteCommand> for StatsExtension {
+    fn id(&self) -> &str {
+        "stats"
+    }
+
+    fn name(&self) -> &str {
+        "Statistics"
+    }
+
+    fn sections(&self) -> Vec<ShellSection<'static>> {
+        vec![ShellSection::new("Stats").id("stats").icon("Σ")]
+    }
+
+    fn render(&mut self, ui: &mut Ui, ctx: &mut AppContext<'_, NoteCommand>) {
+        let notes = ctx.store.get_i64("stats.notes").unwrap_or(0);
+        let words = ctx.store.get_i64("stats.words").unwrap_or(0);
+        let chars = ctx.store.get_i64("stats.chars").unwrap_or(0);
+        Card::new().show(ui, |ui| {
+            SectionHeader::new("Statistics")
+                .caption("An example extension: it reads its numbers from the shared store.")
+                .show(ui);
+            ui.add_space(8.0);
+            ui.label(format!(
+                "{notes} note{} · {words} words · {chars} characters",
+                if notes == 1 { "" } else { "s" }
+            ));
+            ui.add_space(8.0);
+            ui.label(format!("Current route: {}", ctx.router.current().path()));
+        });
+    }
+}
+
+/// Recompute the statistics the [`StatsExtension`] reads from the store.
+fn update_stats(store: &mut Store, notes: &[Note]) {
+    let words: usize = notes
+        .iter()
+        .map(|note| note.title.split_whitespace().count() + note.body.split_whitespace().count())
+        .sum();
+    let chars: usize = notes
+        .iter()
+        .map(|note| note.title.chars().count() + note.body.chars().count())
+        .sum();
+    store.set_i64("stats.notes", notes.len() as i64);
+    store.set_i64("stats.words", words as i64);
+    store.set_i64("stats.chars", chars as i64);
 }
 
 impl Default for NotesApp {
@@ -78,67 +154,114 @@ impl Default for NotesApp {
         if !notes.is_empty() {
             router.push("/notes/0");
         }
+        let mut commands = CommandBus::new();
+        let mut toasts = Toasts::new();
+        let mut store = Store::new();
+        update_stats(&mut store, &notes);
+        let mut extensions = ExtensionRegistry::new();
+        extensions.register(StatsExtension);
+        {
+            let mut ctx = AppContext::new(&mut router, &mut commands, &mut toasts, &mut store);
+            extensions.load_all(&mut ctx);
+        }
         Self {
             shell: ShellState::default(),
             router,
+            commands,
+            store,
+            extensions,
             notes,
             editor,
             search: String::new(),
             show_delete: false,
             dirty: false,
-            toasts: Toasts::new(),
+            toasts,
         }
     }
 }
 
 impl NotesApp {
-    /// Load saved notes from `eframe` storage, falling back to the starter
-    /// notes when nothing was saved yet.
+    /// Load saved state from `eframe` storage, falling back to the starter
+    /// notes when nothing was saved yet. The store holds the notes blob
+    /// under `notes` and the theme/direction settings under `settings`.
     pub fn load(storage: Option<&dyn eframe::Storage>) -> Self {
-        let Some(saved) = storage.and_then(|storage| storage.get_string(STORAGE_KEY)) else {
+        let mut store = storage
+            .and_then(|storage| storage.get_string(STORAGE_KEY))
+            .map(|saved| Store::decode(&saved))
+            .unwrap_or_default();
+        let notes = store
+            .get("notes")
+            .map(decode_notes)
+            .filter(|notes| !notes.is_empty());
+        let Some(notes) = notes else {
             return Self::default();
         };
-        let notes = decode_notes(&saved);
-        if notes.is_empty() {
-            return Self::default();
+        let mut shell = ShellState::default();
+        if let Some(encoded) = store.get("settings") {
+            shell.settings = AppSettings::decode(encoded);
+        }
+        update_stats(&mut store, &notes);
+        let mut router = Router::new("/");
+        if !notes.is_empty() {
+            router.push("/notes/0");
+        }
+        let mut commands = CommandBus::new();
+        let mut toasts = Toasts::new();
+        let mut extensions = ExtensionRegistry::new();
+        extensions.register(StatsExtension);
+        {
+            let mut ctx = AppContext::new(&mut router, &mut commands, &mut toasts, &mut store);
+            extensions.load_all(&mut ctx);
         }
         let mut app = Self {
-            shell: ShellState::default(),
-            router: Router::new("/"),
+            shell,
+            router,
+            commands,
+            store,
+            extensions,
             notes,
             editor: Editor::default(),
             search: String::new(),
             show_delete: false,
             dirty: false,
-            toasts: Toasts::new(),
+            toasts,
         };
         app.editor.select(0, &app.notes);
-        if !app.notes.is_empty() {
-            app.router.push("/notes/0");
-        }
         app
     }
 
-    fn sections() -> [ShellSection<'static>; 2] {
-        [
+    fn sections(&self) -> Vec<ShellSection<'static>> {
+        let mut sections = vec![
             ShellSection::new("Notes").id("notes").icon("✎"),
             ShellSection::new("About").id("about").icon("ℹ"),
-        ]
+        ];
+        sections.extend(self.extensions.sections());
+        sections
     }
 }
 
 impl eframe::App for NotesApp {
     fn ui(&mut self, ui: &mut Ui, frame: &mut eframe::Frame) {
-        if self.dirty
-            && let Some(storage) = frame.storage_mut()
-        {
-            storage.set_string(STORAGE_KEY, encode_notes(&self.notes));
+        // Persist the whole store as one string when notes changed or when
+        // the shell settings (theme/direction) changed.
+        let settings_encoded = self.shell.settings.encode();
+        if self.dirty || self.store.get("settings") != Some(settings_encoded.as_str()) {
+            self.store.set("notes", encode_notes(&self.notes));
+            self.store.set("settings", settings_encoded);
+            update_stats(&mut self.store, &self.notes);
+            if let Some(storage) = frame.storage_mut() {
+                storage.set_string(STORAGE_KEY, self.store.encode());
+            }
             self.dirty = false;
         }
 
+        let sections = Self::sections(self);
         let Self {
             shell,
             router,
+            commands,
+            store,
+            extensions,
             notes,
             editor,
             search,
@@ -146,26 +269,75 @@ impl eframe::App for NotesApp {
             dirty,
             toasts,
         } = self;
-        Shell::new("Faseela Notes", &NotesApp::sections())
-            .subtitle("faseela-ui 0.3")
-            .show(ui, shell, |ui, selected| {
-                if selected == 0 {
-                    notes_section(
-                        ui,
-                        NotesView {
-                            router: &mut *router,
-                            notes: &mut *notes,
-                            editor: &mut *editor,
-                            search: &mut *search,
-                            show_delete: &mut *show_delete,
-                            dirty: &mut *dirty,
-                            toasts: &mut *toasts,
-                        },
-                    );
-                } else {
-                    about_section(ui, notes.len());
+        Shell::new("Faseela Notes", &sections)
+            .subtitle("faseela-ui 0.4")
+            .show(ui, shell, |ui, selected| match selected {
+                0 => notes_section(
+                    ui,
+                    NotesView {
+                        router: &mut *router,
+                        commands: &mut *commands,
+                        notes: &mut *notes,
+                        editor: &mut *editor,
+                        search: &mut *search,
+                    },
+                ),
+                1 => about_section(ui, notes.len()),
+                _ => {
+                    let Some(section) = sections.get(selected) else {
+                        return;
+                    };
+                    let id = section.id;
+                    let mut ctx =
+                        AppContext::new(&mut *router, &mut *commands, &mut *toasts, &mut *store);
+                    extensions.render(id, ui, &mut ctx);
                 }
             });
+
+        // Handle commands drained from view code, in dispatch order.
+        // Extensions get the first chance at each command.
+        for command in commands.drain() {
+            let mut ctx = AppContext::new(&mut *router, &mut *commands, &mut *toasts, &mut *store);
+            if extensions.handle_command(&command, &mut ctx) {
+                continue;
+            }
+            match command {
+                NoteCommand::Open(index) => {
+                    editor.select(index, notes);
+                    router.push(format!("/notes/{index}"));
+                }
+                NoteCommand::New => {
+                    notes.push(Note {
+                        title: "Untitled note".to_owned(),
+                        body: String::new(),
+                    });
+                    let index = notes.len() - 1;
+                    editor.select(index, notes);
+                    router.push(format!("/notes/{index}"));
+                    *dirty = true;
+                }
+                NoteCommand::Save => {
+                    if let Some(index) = editor.selected
+                        && let Some(note) = notes.get_mut(index)
+                    {
+                        note.title = if editor.title.trim().is_empty() {
+                            "Untitled note".to_owned()
+                        } else {
+                            editor.title.clone()
+                        };
+                        note.body = editor.body.clone();
+                        *dirty = true;
+                        toasts.push(Toast::new(ToastTone::Success, "Note saved"));
+                    }
+                }
+                NoteCommand::Delete => *show_delete = true,
+                NoteCommand::Back => {
+                    if !router.back() {
+                        router.push("/");
+                    }
+                }
+            }
+        }
 
         if *show_delete {
             let Some(index) = editor.selected else {
@@ -200,7 +372,10 @@ impl eframe::App for NotesApp {
     }
 
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
-        storage.set_string(STORAGE_KEY, encode_notes(&self.notes));
+        self.store.set("notes", encode_notes(&self.notes));
+        self.store.set("settings", self.shell.settings.encode());
+        update_stats(&mut self.store, &self.notes);
+        storage.set_string(STORAGE_KEY, self.store.encode());
     }
 }
 
@@ -208,23 +383,19 @@ impl eframe::App for NotesApp {
 /// function takes one state argument instead of seven.
 struct NotesView<'a> {
     router: &'a mut Router,
+    commands: &'a mut CommandBus<NoteCommand>,
     notes: &'a mut Vec<Note>,
     editor: &'a mut Editor,
     search: &'a mut String,
-    show_delete: &'a mut bool,
-    dirty: &'a mut bool,
-    toasts: &'a mut Toasts,
 }
 
 fn notes_section(ui: &mut Ui, view: NotesView<'_>) {
     let NotesView {
         router,
+        commands,
         notes,
         editor,
         search,
-        show_delete,
-        dirty,
-        toasts,
     } = view;
     // The route is the source of truth for which note is open: `/` is the
     // bare list, `/notes/{index}` opens that note. Going back (or landing on
@@ -260,14 +431,7 @@ fn notes_section(ui: &mut Ui, view: NotesView<'_>) {
             .show(ui)
             .clicked()
         {
-            notes.push(Note {
-                title: "Untitled note".to_owned(),
-                body: String::new(),
-            });
-            let index = notes.len() - 1;
-            editor.select(index, notes);
-            router.push(format!("/notes/{index}"));
-            *dirty = true;
+            commands.dispatch(NoteCommand::New);
         }
     });
     ui.add_space(8.0);
@@ -320,8 +484,7 @@ fn notes_section(ui: &mut Ui, view: NotesView<'_>) {
                     .show(ui)
                     .clicked()
                     {
-                        editor.select(index, notes);
-                        router.push(format!("/notes/{index}"));
+                        commands.dispatch(NoteCommand::Open(index));
                     }
                     ui.add_space(2.0);
                 }
@@ -340,9 +503,8 @@ fn notes_section(ui: &mut Ui, view: NotesView<'_>) {
                 .id(Id::unique("notes-back"))
                 .show(ui)
                 .clicked()
-                && !router.back()
             {
-                router.push("/");
+                commands.dispatch(NoteCommand::Back);
             }
             TextField::new(&mut editor.title)
                 .label("Title")
@@ -364,17 +526,8 @@ fn notes_section(ui: &mut Ui, view: NotesView<'_>) {
                     .id(Id::unique("notes-save"))
                     .show(ui)
                     .clicked()
-                    && let Some(index) = editor.selected
-                    && let Some(note) = notes.get_mut(index)
                 {
-                    note.title = if editor.title.trim().is_empty() {
-                        "Untitled note".to_owned()
-                    } else {
-                        editor.title.clone()
-                    };
-                    note.body = editor.body.clone();
-                    *dirty = true;
-                    toasts.push(Toast::new(ToastTone::Success, "Note saved"));
+                    commands.dispatch(NoteCommand::Save);
                 }
                 if Button::new("Delete")
                     .variant(ButtonVariant::Destructive)
@@ -383,7 +536,7 @@ fn notes_section(ui: &mut Ui, view: NotesView<'_>) {
                     .show(ui)
                     .clicked()
                 {
-                    *show_delete = true;
+                    commands.dispatch(NoteCommand::Delete);
                 }
             });
         });
@@ -404,7 +557,8 @@ fn about_section(ui: &mut Ui, note_count: usize) {
         ui.add_space(8.0);
         ui.label(
             RichText::new(format!(
-                "Built with faseela-ui 0.3 — Shell, Dialog, Toasts, Router, forms, and theme. \
+                "Built with faseela-ui 0.4 — Shell, Dialog, Toasts, Router, CommandBus, \
+                Store, extensions, forms, and theme. \
                 Active preset: {}. Direction: {}.",
                 theme::active_preset(ui.ctx()).label(),
                 if direction::is_rtl(ui) { "RTL" } else { "LTR" }

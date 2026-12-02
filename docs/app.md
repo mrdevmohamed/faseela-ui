@@ -2,8 +2,10 @@
 
 The library owns presentation; the application owns routes, commands, form
 values, selection, and persistence. This guide shows the frame that connects
-the two: `app::Shell`, `app::AppSettings`, `dialogs::Dialog`, and
-`toasts::Toasts`. The complete working example is `examples/notes`.
+the two: `app::Shell`, `app::AppSettings`, `router::Router`,
+`commands::CommandBus`, `store::Store`, `context::AppContext`,
+`extensions::ExtensionRegistry`, `dialogs::Dialog`, and `toasts::Toasts`.
+The complete working example is `examples/notes`.
 
 ## The shell
 
@@ -21,7 +23,7 @@ let mut shell = ShellState::default();
 
 // Inside `eframe::App::ui`:
 Shell::new("My notes", &sections)
-    .subtitle("faseela-ui 0.3")
+    .subtitle("faseela-ui 0.4")
     .show(ui, &mut shell, |ui, selected| {
         match selected {
             0 => { /* notes content */ }
@@ -95,6 +97,121 @@ pattern: the open note is the route `/notes/{index}`, the editor's back
 button is `router.back()`, and a route whose index no longer exists falls
 back to `/`.
 
+## Commands
+
+A `CommandBus` is a first-in, first-out queue of the application's commands.
+View code dispatches commands instead of mutating state directly; the
+application drains the queue once per frame and handles each command in
+order. The command type is the application's own, usually an enum.
+
+```rust
+use faseela_ui::commands::CommandBus;
+
+#[derive(Debug)]
+enum AppCommand {
+    Save,
+    Delete(usize),
+}
+
+let mut bus = CommandBus::new();
+bus.dispatch(AppCommand::Save);
+bus.dispatch(AppCommand::Delete(3));
+
+// Once per frame, in the application (not in the view code):
+for command in bus.drain() {
+    match command {
+        AppCommand::Save => { /* apply the draft */ }
+        AppCommand::Delete(index) => { /* ask for confirmation */ }
+    }
+}
+```
+
+- There is no subscriber list, no prioritization, and no undo history: a
+  queue plus one drain site is the whole mechanism.
+- Commands dispatched during a frame are handled at the end of that frame,
+  so a button click takes effect one frame after it is drawn —
+  imperceptible, and it keeps every state change in one place.
+- The notes example wires all five of its actions through the bus
+  (`Open`, `New`, `Save`, `Delete`, `Back`); the showcase's feedback
+  section has a small command-bus card that logs the last five handled
+  commands.
+
+## Store
+
+A `Store` is typed key/value storage with a plain-text encoding — the
+application's shared blackboard. It holds strings, booleans, and integers,
+and encodes the whole store as sorted `key=value` lines for persistence.
+
+```rust
+use faseela_ui::store::Store;
+
+let mut store = Store::new();
+store.set("theme", "dark");
+store.set_bool("compact", true);
+store.set_i64("open-note", 3);
+
+let saved = store.encode();
+let restored = Store::decode(&saved);
+assert_eq!(restored, store);
+```
+
+- The application persists `encode()` output wherever it keeps its own
+  data and restores it with `decode()`. `decode` skips malformed lines, so
+  older or hand-edited data still loads.
+- The notes example keeps one store for everything: the notes blob under
+  `notes`, the theme/direction settings under `settings`, and the numbers
+  its Statistics extension shows under `stats.*`. One `encode()` call
+  persists the whole lot.
+- Extensions read and write the same store, so it is also how the
+  application and its extensions share data.
+
+## Extensions
+
+An `Extension` is a small unit of application behavior: it can add sidebar
+sections, handle commands the application drains, render its own content,
+and run setup/teardown. The application owns an `ExtensionRegistry`,
+registers extensions into it, and hands them an `AppContext` — one borrowed
+handle over the shared pieces (router, command bus, toasts, store).
+
+```rust
+use faseela_ui::{
+    app::ShellSection,
+    context::AppContext,
+    extensions::{Extension, ExtensionRegistry},
+};
+
+struct Hello;
+impl Extension<String> for Hello {
+    fn id(&self) -> &str { "hello" }
+    fn name(&self) -> &str { "Hello" }
+    fn sections(&self) -> Vec<ShellSection<'static>> {
+        vec![ShellSection::new("Hello").id("hello")]
+    }
+}
+
+let mut registry = ExtensionRegistry::new();
+registry.register(Hello);
+```
+
+- Every trait method has a default that does nothing; an extension only
+  implements what it needs. `on_load` / `on_unload` run at load and unload,
+  `on_command` returns `true` when the extension handled a drained
+  command (the registry offers commands in registration order and stops at
+  the first handler), and `render` draws the content of a section the
+  extension contributed.
+- The registry aggregates sections (`registry.sections()`), runs lifecycle
+  (`load_all` / `unload_all`), offers commands (`handle_command`), and
+  renders by section id (`render`).
+- Extensions never touch application state directly. They read and write
+  the shared store, dispatch commands, navigate, and report with toasts —
+  everything through the context they are handed. That is the whole
+  contract: an extension is a trait implementation plus a registration,
+  nothing else to wire.
+- The notes example ships a `StatsExtension`: a Statistics section that
+  reads note/word/character counts from the store, which the application
+  keeps up to date. Register before `load_all` so the extension receives
+  `on_load`.
+
 ## Confirming with a dialog
 
 A `Dialog` is a centered window that returns what the user did this frame.
@@ -149,8 +266,8 @@ dismissed early. Tones are `Info`, `Success`, `Warning`, and `Error`.
 
 ## What the library still does not own
 
-There is deliberately no command bus, global app state, docking
-model, or persistence layer. The shell is presentation: it does not know what
-a section means, and `AppSettings::encode` is a string, not a storage
-backend. Applications keep those decisions — the notes example shows one
-minimal way to wire them with `eframe` storage.
+There is deliberately no global app state, docking model, or application
+lifecycle API. The shell is presentation: it does not know what a section
+means, and `AppSettings::encode` is a string, not a storage backend.
+Applications keep those decisions — the notes example shows one minimal way
+to wire them with `eframe` storage.
