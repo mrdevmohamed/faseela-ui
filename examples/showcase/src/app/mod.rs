@@ -12,6 +12,7 @@ use faseela_ui::{
     dock::DockState,
     layout::SplitSize,
     lifecycle::Lifecycle,
+    menus::{Menu, MenuBar, MenuEntry, MenuItem},
     palette::{CommandPalette, PaletteItem},
     router::Router,
     shortcuts::ShortcutRegistry,
@@ -28,6 +29,7 @@ pub(crate) enum DemoCommand {
     Save,
     Delete,
     TogglePalette,
+    GoToSection(usize),
 }
 
 /// Demo shared state for the app-state card: a counter any part of the app
@@ -174,6 +176,30 @@ impl Showcase {
         if let Some(command) = self.shortcuts.poll(ui.ctx()) {
             self.commands.dispatch(command);
         }
+        // The menu bar renders at the top of the window, before the
+        // shell, so the shell lays out below it. No panel is needed: the
+        // shell is plain layout inside this Ui, not an egui panel, so the
+        // bar takes a strip at the top and the shell flows below it. A
+        // click in the bar dispatches the item's command like any other
+        // action.
+        if let Some(id) = Self::demo_menus().show(ui) {
+            match id.as_str() {
+                "ping" => self.commands.dispatch(DemoCommand::Ping),
+                "save" => self.commands.dispatch(DemoCommand::Save),
+                "delete" => self.commands.dispatch(DemoCommand::Delete),
+                "palette" => self.commands.dispatch(DemoCommand::TogglePalette),
+                "section:overview" => {
+                    self.commands.dispatch(DemoCommand::GoToSection(0));
+                }
+                "section:navigation" => {
+                    self.commands.dispatch(DemoCommand::GoToSection(4));
+                }
+                "section:feedback" => {
+                    self.commands.dispatch(DemoCommand::GoToSection(6));
+                }
+                _ => {}
+            }
+        }
 
         let available = ui.available_size();
         let tokens = theme::active_tokens(ui.ctx());
@@ -237,6 +263,9 @@ impl Showcase {
                     self.palette.clear_query();
                 }
             }
+            if let DemoCommand::GoToSection(index) = command {
+                self.select_section(index);
+            }
         }
         self.toasts.show(ui.ctx());
     }
@@ -249,6 +278,31 @@ impl Showcase {
             self.applied_theme = Some(self.selected_theme);
             ui.ctx().request_repaint();
         }
+    }
+
+    /// The showcase's menu bar, rebuilt every frame. The feedback card
+    /// lists these same menus, so the two never drift apart.
+    pub(crate) fn demo_menus() -> MenuBar {
+        MenuBar::new(vec![
+            Menu::new(
+                "Demo",
+                vec![
+                    MenuEntry::Item(MenuItem::new("ping", "Ping")),
+                    MenuEntry::Item(MenuItem::new("save", "Save")),
+                    MenuEntry::Item(MenuItem::new("delete", "Delete")),
+                    MenuEntry::Separator,
+                    MenuEntry::Item(MenuItem::new("palette", "Command palette")),
+                ],
+            ),
+            Menu::new(
+                "View",
+                vec![
+                    MenuEntry::Item(MenuItem::new("section:overview", "Go to Overview")),
+                    MenuEntry::Item(MenuItem::new("section:navigation", "Go to Navigation")),
+                    MenuEntry::Item(MenuItem::new("section:feedback", "Go to Feedback")),
+                ],
+            ),
+        ])
     }
 
     /// Run the palette item with this id.

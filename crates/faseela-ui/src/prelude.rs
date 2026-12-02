@@ -13,6 +13,7 @@ pub use crate::{
     extensions::{Extension, ExtensionRegistry},
     forms::{Checkbox, RadioGroup, SearchField, Select, Switch, TextField},
     lifecycle::{CloseDecision, Lifecycle, LifecyclePhase},
+    menus::{Menu, MenuBar, MenuEntry, MenuItem},
     navigation::{Breadcrumb, ButtonGroup, SegmentedControl},
     palette::{CommandPalette, PaletteItem},
     router::{Route, Router},

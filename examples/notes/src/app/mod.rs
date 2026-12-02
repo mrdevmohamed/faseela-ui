@@ -26,6 +26,7 @@ use faseela_ui::{
     extensions::{Extension, ExtensionRegistry},
     forms::{SearchField, TextField},
     lifecycle::{CloseDecision, Lifecycle, LifecyclePhase},
+    menus::{Menu, MenuBar, MenuEntry, MenuItem},
     palette::{CommandPalette, PaletteItem},
     router::Router,
     shortcuts::ShortcutRegistry,
@@ -79,6 +80,8 @@ enum NoteCommand {
     Back,
     /// Open the command palette when it is closed, close it when open.
     TogglePalette,
+    /// Show the about toast.
+    ShowAbout,
 }
 
 pub struct NotesApp {
@@ -182,6 +185,45 @@ fn default_shortcuts() -> ShortcutRegistry<NoteCommand> {
         NoteCommand::TogglePalette,
     );
     shortcuts
+}
+
+/// The notes app's menu bar, rebuilt every frame so the Delete item
+/// follows the selection.
+fn notes_menu_bar(has_selection: bool) -> MenuBar {
+    MenuBar::new(vec![
+        Menu::new(
+            "File",
+            vec![
+                MenuEntry::Item(
+                    MenuItem::new("new", "New note")
+                        .shortcut(KeyboardShortcut::new(Modifiers::COMMAND, Key::N)),
+                ),
+                MenuEntry::Item(
+                    MenuItem::new("save", "Save note")
+                        .shortcut(KeyboardShortcut::new(Modifiers::COMMAND, Key::S)),
+                ),
+                MenuEntry::Separator,
+                MenuEntry::Item(MenuItem::new("delete", "Delete note").enabled(has_selection)),
+            ],
+        ),
+        Menu::new(
+            "View",
+            vec![
+                MenuEntry::Item(MenuItem::new("back", "All notes")),
+                MenuEntry::Item(
+                    MenuItem::new("palette", "Command palette")
+                        .shortcut(KeyboardShortcut::new(Modifiers::COMMAND, Key::K)),
+                ),
+            ],
+        ),
+        Menu::new(
+            "Help",
+            vec![MenuEntry::Item(MenuItem::new(
+                "about",
+                "About Faseela Notes",
+            ))],
+        ),
+    ])
 }
 
 /// The default dock: the note list on the left, the editor on the right.
@@ -343,6 +385,24 @@ impl eframe::App for NotesApp {
         if let Some(command) = self.shortcuts.poll(ui.ctx()) {
             self.commands.dispatch(command);
         }
+        // The menu bar renders at the top of the window, before the
+        // shell, so the shell lays out below it. No panel is needed: the
+        // shell is plain layout inside this Ui, not an egui panel, so the
+        // bar takes a strip at the top and the shell flows below it. A
+        // click in the bar dispatches the item's command like any other
+        // action.
+        let menu_bar = notes_menu_bar(self.editor.selected.is_some());
+        if let Some(id) = menu_bar.show(ui) {
+            match id.as_str() {
+                "new" => self.commands.dispatch(NoteCommand::New),
+                "save" => self.commands.dispatch(NoteCommand::Save),
+                "delete" => self.commands.dispatch(NoteCommand::Delete),
+                "back" => self.commands.dispatch(NoteCommand::Back),
+                "palette" => self.commands.dispatch(NoteCommand::TogglePalette),
+                "about" => self.commands.dispatch(NoteCommand::ShowAbout),
+                _ => {}
+            }
+        }
         // The palette lists the current notes; rebuild it only when it
         // changed, so the user's query and selection survive across frames.
         let items = palette_items(&self.notes);
@@ -419,7 +479,7 @@ impl eframe::App for NotesApp {
             toasts,
         } = self;
         Shell::new("Faseela Notes", &sections)
-            .subtitle("faseela-ui 0.9")
+            .subtitle("faseela-ui 0.10")
             .show(ui, shell, |ui, selected| match selected {
                 0 => notes_section(
                     ui,
@@ -530,6 +590,12 @@ impl eframe::App for NotesApp {
                     if *show_palette {
                         palette.clear_query();
                     }
+                }
+                NoteCommand::ShowAbout => {
+                    toasts.push(Toast::new(
+                        ToastTone::Info,
+                        "Faseela Notes 0.10 — built with faseela-ui",
+                    ));
                 }
             }
         }
@@ -821,8 +887,8 @@ fn about_section(ui: &mut Ui, note_count: usize, phase: LifecyclePhase) {
         ui.add_space(8.0);
         ui.label(
             RichText::new(format!(
-                "Built with faseela-ui 0.9 — Shell, Dialog, Toasts, Router, CommandBus, \
-                Store, extensions, docking, lifecycle, command palette, shortcuts, forms, and theme. \
+                "Built with faseela-ui 0.10 — Shell, Dialog, Toasts, Router, CommandBus, \
+                Store, extensions, docking, lifecycle, command palette, shortcuts, menus, forms, and theme. \
                 Active preset: {}. Direction: {}.",
                 theme::active_preset(ui.ctx()).label(),
                 if direction::is_rtl(ui) { "RTL" } else { "LTR" }

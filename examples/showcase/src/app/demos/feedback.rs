@@ -2,6 +2,7 @@ use super::*;
 use eframe::egui::{Id, RichText, Ui};
 use faseela_ui::{
     buttons::{Button, ButtonVariant, ControlSize},
+    menus::MenuEntry,
     shortcuts::format_shortcut,
     theme,
     toasts::{Toast, ToastTone},
@@ -302,6 +303,34 @@ impl Showcase {
                 .size(10.5)
                 .color(tokens.muted_text),
             );
+        });
+
+        ui.add_space(12.0);
+        card(ui, |ui| {
+            SectionHeader::new("Menus")
+                .caption(
+                    "The same menu bar that sits at the top of this window, \
+                    described as data. Clicking an item dispatches its command \
+                    on the bus, like every other action.",
+                )
+                .show(ui);
+            ui.add_space(8.0);
+            for menu in Self::demo_menus().menus() {
+                let labels: Vec<&str> = menu
+                    .items
+                    .iter()
+                    .filter_map(|entry| match entry {
+                        MenuEntry::Item(item) => Some(item.label.as_str()),
+                        MenuEntry::Submenu { label, .. } => Some(label.as_str()),
+                        MenuEntry::Separator => None,
+                    })
+                    .collect();
+                ui.label(
+                    RichText::new(format!("{}: {}", menu.label, labels.join(" · ")))
+                        .size(11.0)
+                        .color(tokens.text),
+                );
+            }
         });
     }
 }

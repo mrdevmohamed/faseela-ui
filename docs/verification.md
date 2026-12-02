@@ -41,7 +41,14 @@ keyboard-shortcut registry (`ShortcutRegistry`, `parse_shortcut`,
 once per frame, with the most-specific binding checked first and
 text-editing shortcuts skipped while a field has focus. The notes example
 binds Ctrl+S/Ctrl+N/Ctrl+K through it, and the showcase lists its bindings
-in a feedback card. Applications still own routes' meaning,
+in a feedback card. The 0.10.0 `menus` module adds the menu bar
+(`MenuBar`, `Menu`, `MenuEntry`, `MenuItem`): menus described as data
+(items, separators, submenus) rendered on egui's own menu bar in a top
+panel, returning the clicked item's id for the application to dispatch as
+a command; shortcuts shown next to labels come from `format_shortcut`.
+The notes example renders a File / View / Help bar and the showcase a
+Demo / View bar, each listing its menus in a feedback card.
+Applications still own routes' meaning,
 command types, and where the store's encoding is persisted; the notes example
 shows one minimal wiring with `eframe` storage, including a Statistics
 extension that reads its numbers from the shared state. Existing
@@ -61,6 +68,7 @@ their module re-exports.
 | `commands.rs` | FIFO queue of the application's commands; view code dispatches, the application drains once per frame. |
 | `store.rs` | Typed key/value storage with a deterministic plain-text encoding for persistence and extension sharing. |
 | `shortcuts.rs` | Keyboard shortcuts: a binding table from shortcuts to commands on the bus, polled once per frame; `parse_shortcut`/`format_shortcut` for shortcut text. Built on egui's own `KeyboardShortcut`. |
+| `menus.rs` | Menu bar: menus described as data (items, separators, submenus), rendered on egui's own menu bar in a top panel; clicking an item returns its id for the application to dispatch. Built on egui's `menu::MenuBar` and `menu_button`. |
 | `palette.rs` | Command palette: fuzzy-searched commands with keyboard navigation (Ctrl+K), rendered as a centered window; selecting an item returns its id for the application to run. |
 | `lifecycle.rs` | Application lifecycle: starting/running/closing/closed phases with an unsaved-changes gate on close. |
 | `dock.rs` | Dockable panels: a split tree of tabbed leaves with split/close/move/select, draggable dividers, and a one-string layout encoding. |
@@ -105,7 +113,7 @@ misrepresented; see [Arabic support](arabic-support.md) for upstream feasibility
 
 Automated evidence in this checkout:
 
-- 184 library unit tests, 13 public-API interaction/accessibility/Unicode integration tests, 30
+- 189 library unit tests, 13 public-API interaction/accessibility/Unicode integration tests, 31
   rustdoc examples, 3 notes-example tests, and 14 showcase tests.
 - Automated interaction events cover pointer and keyboard behavior, AccessKit node state, popup
   selection/dismissal, clipboard text and IME commit in egui's test harness. This does not assert
@@ -150,6 +158,14 @@ the basic browser captures are uploaded as an artifact; run IDs are available fr
 branch is pushed.
 
 ## Changes and compatibility
+
+Version `0.10.0` adds the `menus` module (`MenuBar`, `Menu`,
+`MenuEntry`, `MenuItem`) and re-exports it from the `prelude`; the notes
+example renders a File / View / Help bar in a top panel (File: New,
+Save, Delete disabled without a selection; View: All notes, Command
+palette; Help: About as a toast) and the showcase a Demo / View bar,
+each dispatching clicks as commands through the existing drain loop, and
+the showcase gains a menus card. No breaking change.
 
 Version `0.9.0` adds the `shortcuts` module (`ShortcutRegistry`,
 `Shortcut`, `parse_shortcut`, `format_shortcut`) and re-exports it from

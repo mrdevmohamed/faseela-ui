@@ -89,6 +89,12 @@ application behavior into the reusable library.
   one borrowed context handle over the shared pieces, and an extension
   registry — using only the standard library (plus egui's `Ui` for extension
   rendering); they copy no upstream source.
+- `crates/faseela-ui/src/menus.rs` is Faseela-owned and
+  dependency-free. It adds the menu bar (declarative menus: items,
+  separators, submenus; per-frame rendering returning the clicked
+  item's id) using only the standard library and egui's own menu
+  primitives (`menu::MenuBar`, `menu_button`); it copies no upstream
+  source.
 - `crates/faseela-ui/src/shortcuts.rs` is Faseela-owned and
   dependency-free. It adds the keyboard-shortcut registry (binding table,
   once-per-frame polling, shortcut text parsing and formatting) using only
