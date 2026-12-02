@@ -548,7 +548,7 @@ impl eframe::App for TasksApp {
             toasts,
         } = self;
         Shell::new("Faseela Tasks", &sections)
-            .subtitle("faseela-ui 0.14")
+            .subtitle("faseela-ui 0.15")
             .show(ui, shell, |ui, selected| match selected {
                 0 => tasks_section(
                     ui,
@@ -670,7 +670,7 @@ impl eframe::App for TasksApp {
                 TaskCommand::ShowAbout => {
                     toasts.push(Toast::new(
                         ToastTone::Info,
-                        "Faseela Tasks 0.14 — built with faseela-ui",
+                        "Faseela Tasks 0.15 — built with faseela-ui",
                     ));
                 }
             }
@@ -984,7 +984,7 @@ fn about_section(ui: &mut Ui, task_count: usize, phase: LifecyclePhase) {
         ui.add_space(8.0);
         ui.label(
             RichText::new(format!(
-                "Built with faseela-ui 0.14 — Shell, Dialog, Toasts, Router, CommandBus, \
+                "Built with faseela-ui 0.15 — Shell, Dialog, Toasts, Router, CommandBus, \
                 Store, extensions, lifecycle, command palette, shortcuts, menus, forms, and theme. \
                 Active preset: {}. Direction: {}.",
                 theme::active_preset(ui.ctx()).label(),

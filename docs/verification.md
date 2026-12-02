@@ -113,7 +113,7 @@ misrepresented; see [Arabic support](arabic-support.md) for upstream feasibility
 
 Automated evidence in this checkout:
 
-- 189 library unit tests, 13 public-API interaction/accessibility/Unicode integration tests, 31
+- 190 library unit tests, 13 public-API interaction/accessibility/Unicode integration tests, 31
   rustdoc examples, 3 notes-example tests, 4 tasks-example tests, and 14 showcase tests.
 - Automated interaction events cover pointer and keyboard behavior, AccessKit node state, popup
   selection/dismissal, clipboard text and IME commit in egui's test harness. This does not assert
@@ -158,6 +158,15 @@ the basic browser captures are uploaded as an artifact; run IDs are available fr
 branch is pushed.
 
 ## Changes and compatibility
+
+Version `0.15.0` fixes the Shell sidebar footer: the theme Select and
+the direction Switch overlapped, because both widgets render in a
+vertical child Ui and a vertical child inside a bottom-up parent is
+placed at the top instead of stacking from the bottom (egui 0.37).
+The footer is now a plain top-down stack directly under the section
+buttons, with a regression test that renders the Shell and asserts the
+"Theme", "Light", and "Right to left" texts do not overlap. No
+breaking change.
 
 Version `0.14.0` adds a second complete example application,
 `examples/tasks`: a to-do list with All / Today / Done views driven by

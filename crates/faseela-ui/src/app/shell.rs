@@ -345,26 +345,33 @@ impl<'a> Shell<'a> {
                     }
                     ui.add_space(2.0);
                 }
-                ui.with_layout(egui::Layout::bottom_up(direction::start_align(ui)), |ui| {
-                    ui.add_space(4.0);
-                    Switch::new("Right to left", &mut state.settings.rtl)
-                        .id(Id::unique("faseela-shell-rtl"))
-                        .show(ui);
-                    let mut theme_index = state.settings.theme.index();
-                    Select::new(
-                        "Theme",
-                        &[
-                            ThemePreset::FaseelaDark.label(),
-                            ThemePreset::Midnight.label(),
-                            ThemePreset::Forest.label(),
-                            ThemePreset::Light.label(),
-                        ],
-                        &mut theme_index,
-                    )
-                    .id(Id::unique("faseela-shell-theme"))
+                // Footer: theme select above the direction switch, directly
+                // under the section buttons. This used to be a bottom-up
+                // layout, but Switch and Select render their content in a
+                // vertical child Ui, and a vertical child inside a
+                // bottom-up parent is placed at the top of the parent
+                // instead of stacking from the bottom (egui 0.37) — so
+                // the two controls overlapped. A plain top-down footer
+                // stacks correctly.
+                ui.add_space(8.0);
+                let mut theme_index = state.settings.theme.index();
+                Select::new(
+                    "Theme",
+                    &[
+                        ThemePreset::FaseelaDark.label(),
+                        ThemePreset::Midnight.label(),
+                        ThemePreset::Forest.label(),
+                        ThemePreset::Light.label(),
+                    ],
+                    &mut theme_index,
+                )
+                .id(Id::unique("faseela-shell-theme"))
+                .show(ui);
+                state.settings.theme = ThemePreset::from_index(theme_index);
+                ui.add_space(4.0);
+                Switch::new("Right to left", &mut state.settings.rtl)
+                    .id(Id::unique("faseela-shell-rtl"))
                     .show(ui);
-                    state.settings.theme = ThemePreset::from_index(theme_index);
-                });
             });
     }
 
