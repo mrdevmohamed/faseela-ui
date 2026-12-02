@@ -249,8 +249,8 @@ fn light_preset_is_a_light_palette_not_a_dark_background() {
 #[test]
 fn active_tokens_follow_the_last_applied_preset() {
     let ctx = Context::default();
-    assert_eq!(active_preset(&ctx), ThemePreset::FaseelaDark);
-    assert_eq!(active_tokens(&ctx), ThemePreset::FaseelaDark.tokens());
+    assert_eq!(active_preset(&ctx), ThemePreset::Light);
+    assert_eq!(active_tokens(&ctx), ThemePreset::Light.tokens());
 
     for preset in ThemePreset::ALL {
         apply_preset(&ctx, preset);

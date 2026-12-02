@@ -20,11 +20,11 @@ use egui::Context;
 /// use faseela_ui::theme::ThemePreset;
 ///
 /// let mut settings = AppSettings::default();
-/// assert_eq!(settings.theme, ThemePreset::FaseelaDark);
+/// assert_eq!(settings.theme, ThemePreset::Light);
 /// assert!(!settings.rtl);
 ///
 /// settings.cycle_theme();
-/// assert_eq!(settings.theme, ThemePreset::Midnight);
+/// assert_eq!(settings.theme, ThemePreset::FaseelaDark);
 ///
 /// let encoded = settings.encode();
 /// assert_eq!(AppSettings::decode(&encoded), settings);

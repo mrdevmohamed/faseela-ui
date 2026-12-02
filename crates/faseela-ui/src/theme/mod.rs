@@ -131,7 +131,7 @@ pub fn apply_preset(ctx: &Context, preset: ThemePreset) {
     ctx.data_mut(|data| data.insert_temp(preset_id(), preset));
 }
 
-/// Backwards-compatible shortcut for the default Faseela dark theme.
+/// Backwards-compatible shortcut for the Faseela dark theme.
 pub fn apply_dark(ctx: &Context) {
     apply_preset(ctx, ThemePreset::FaseelaDark);
 }

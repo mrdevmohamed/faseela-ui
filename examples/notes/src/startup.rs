@@ -8,7 +8,7 @@ pub(crate) fn native() -> eframe::Result<()> {
         "Faseela Notes",
         eframe::NativeOptions::default(),
         Box::new(|cc| {
-            theme::apply_preset(&cc.egui_ctx, ThemePreset::FaseelaDark);
+            theme::apply_preset(&cc.egui_ctx, ThemePreset::default());
             theme::install_arabic_font(&cc.egui_ctx);
             Ok(Box::new(NotesApp::load(cc.storage)))
         }),
@@ -36,7 +36,7 @@ mod web {
                     canvas,
                     eframe::WebOptions::default(),
                     Box::new(|cc| {
-                        theme::apply_preset(&cc.egui_ctx, ThemePreset::FaseelaDark);
+                        theme::apply_preset(&cc.egui_ctx, ThemePreset::default());
                         theme::install_arabic_font(&cc.egui_ctx);
                         let app = Box::new(NotesApp::load(cc.storage));
                         // The app creator runs during WebRunner initialization, after the

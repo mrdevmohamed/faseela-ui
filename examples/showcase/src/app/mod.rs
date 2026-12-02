@@ -104,7 +104,7 @@ impl Default for Showcase {
                             _ => None,
                         })
                 })
-                .unwrap_or(ThemePreset::FaseelaDark),
+                .unwrap_or_default(),
             applied_theme: None,
             mobile_nav_open: false,
             scroll_to_top: false,

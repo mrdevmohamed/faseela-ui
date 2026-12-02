@@ -29,10 +29,11 @@ pub mod palette {
 /// Built-in appearance presets exposed by the shared UI.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ThemePreset {
-    #[default]
     FaseelaDark,
     Midnight,
     Forest,
+    /// The default preset: the light platform look.
+    #[default]
     Light,
 }
 
@@ -53,10 +54,11 @@ impl ThemePreset {
     /// Preset for a stable index (unknown indices fall back to the default preset).
     pub const fn from_index(index: usize) -> Self {
         match index {
+            0 => Self::FaseelaDark,
             1 => Self::Midnight,
             2 => Self::Forest,
             3 => Self::Light,
-            _ => Self::FaseelaDark,
+            _ => Self::Light,
         }
     }
 
@@ -74,7 +76,12 @@ impl ThemePreset {
     ///
     /// Useful for a one-button theme cycler in an application shell.
     pub const fn next(self) -> Self {
-        Self::from_index(self.index() + 1)
+        let next = self.index() + 1;
+        if next >= Self::ALL.len() {
+            Self::ALL[0]
+        } else {
+            Self::from_index(next)
+        }
     }
 
     /// Secondary text color with sufficient contrast for this preset.
