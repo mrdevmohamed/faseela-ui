@@ -159,6 +159,14 @@ branch is pushed.
 
 ## Changes and compatibility
 
+Version `0.12.0` reworks the default themes to look like a normal Windows /
+macOS app: `FaseelaDark` is now neutral dark grays (`#202020` page) with a
+standard light-blue accent, and `Light` is a light-gray page with white
+cards and a standard Windows-blue accent. No brand color fills the window
+anymore; the brand colors stay available in `palette` for applications
+that want the branded look. `Midnight` and `Forest` are unchanged. All
+presets still pass the crate's WCAG AA contrast tests. No breaking change.
+
 Version `0.11.0` reworks all four theme presets: every preset now builds on
 a desaturated near-neutral base tinted with its hue, with the brand colors
 (lapis, gold, cream) kept for actions, selection, and focus instead of
