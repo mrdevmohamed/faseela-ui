@@ -89,6 +89,9 @@ application behavior into the reusable library.
   one borrowed context handle over the shared pieces, and an extension
   registry — using only the standard library (plus egui's `Ui` for extension
   rendering); they copy no upstream source.
+- `crates/faseela-ui/src/state.rs` is Faseela-owned and dependency-free. It
+  adds app-wide shared state (one typed value per type, with a version
+  counter) using only the standard library; it copies no upstream source.
 - `crates/faseela-ui/src/forms/` is Faseela-owned. It builds text fields, search fields,
   checkboxes, switches, radio buttons, radio groups, and selects on egui's public `TextEdit`,
   `ComboBox`, and interaction APIs. It borrows application-owned values and does not introduce a

@@ -3,9 +3,9 @@
 The library owns presentation; the application owns routes, commands, form
 values, selection, and persistence. This guide shows the frame that connects
 the two: `app::Shell`, `app::AppSettings`, `router::Router`,
-`commands::CommandBus`, `store::Store`, `context::AppContext`,
-`extensions::ExtensionRegistry`, `dialogs::Dialog`, and `toasts::Toasts`.
-The complete working example is `examples/notes`.
+`commands::CommandBus`, `store::Store`, `state::AppState`,
+`context::AppContext`, `extensions::ExtensionRegistry`, `dialogs::Dialog`,
+and `toasts::Toasts`. The complete working example is `examples/notes`.
 
 ## The shell
 
@@ -165,13 +165,48 @@ assert_eq!(restored, store);
 - Extensions read and write the same store, so it is also how the
   application and its extensions share data.
 
+## App state
+
+An `AppState` is app-wide shared state: one typed value per type, with a
+version counter that bumps on every successful mutation.
+
+```rust
+use faseela_ui::state::AppState;
+
+#[derive(Clone, Debug, PartialEq)]
+struct Selection {
+    open_note: usize,
+}
+
+let mut state = AppState::new();
+state.set(Selection { open_note: 3 });
+assert_eq!(state.get(), Some(Selection { open_note: 3 }));
+assert!(state.changed_since(0));
+```
+
+- `set` stores a value as its type, replacing any previous one of the same
+  type; `get` clones it back, `get_ref` borrows it, `update` mutates it in
+  place, `take` / `remove` drop it. Different types never collide.
+- `version()` is the change signal: remember a version, and
+  `changed_since(that)` tells whether anything mutated since. There is no
+  subscription list — the version counter is the whole mechanism, and
+  anything that needs to react reads the state when it renders.
+- The state is global to the application, not a process global: the
+  application owns one instance and shares it with views and extensions
+  through the `AppContext`. The notes example keeps its live statistics
+  (`Stats`: note/word/character counts) in the state, and its Statistics
+  extension reads them from there; the showcase's navigation section has
+  an app-state card with a shared counter and the live version number.
+- It complements the `Store`: the store is persisted string data, the
+  state is live typed values.
+
 ## Extensions
 
 An `Extension` is a small unit of application behavior: it can add sidebar
 sections, handle commands the application drains, render its own content,
 and run setup/teardown. The application owns an `ExtensionRegistry`,
 registers extensions into it, and hands them an `AppContext` — one borrowed
-handle over the shared pieces (router, command bus, toasts, store).
+handle over the shared pieces (router, command bus, toasts, store, state).
 
 ```rust
 use faseela_ui::{
@@ -266,8 +301,8 @@ dismissed early. Tones are `Info`, `Success`, `Warning`, and `Error`.
 
 ## What the library still does not own
 
-There is deliberately no global app state, docking model, or application
-lifecycle API. The shell is presentation: it does not know what a section
-means, and `AppSettings::encode` is a string, not a storage backend.
-Applications keep those decisions — the notes example shows one minimal way
-to wire them with `eframe` storage.
+There is deliberately no docking model or application lifecycle API. The
+shell is presentation: it does not know what a section means, and
+`AppSettings::encode` is a string, not a storage backend. Applications keep
+those decisions — the notes example shows one minimal way to wire them with
+`eframe` storage.

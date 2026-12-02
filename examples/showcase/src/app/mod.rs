@@ -11,6 +11,7 @@ use faseela_ui::{
     direction::{self, Direction},
     layout::SplitSize,
     router::Router,
+    state::AppState,
     theme::{self, ThemePreset},
     toasts::{Toast, ToastTone, Toasts},
 };
@@ -23,6 +24,11 @@ pub(crate) enum DemoCommand {
     Save,
     Delete,
 }
+
+/// Demo shared state for the app-state card: a counter any part of the app
+/// can read or write through `AppState`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct DemoCounter(pub u32);
 use navigation::SECTIONS;
 use shell::MOBILE_BREAKPOINT;
 
@@ -63,6 +69,7 @@ pub(crate) struct Showcase {
     router: Router,
     commands: CommandBus<DemoCommand>,
     command_log: Vec<String>,
+    state: AppState,
 }
 
 impl Default for Showcase {
@@ -100,6 +107,7 @@ impl Default for Showcase {
             router: Router::new("/"),
             commands: CommandBus::new(),
             command_log: Vec::new(),
+            state: AppState::new(),
         }
     }
 }
