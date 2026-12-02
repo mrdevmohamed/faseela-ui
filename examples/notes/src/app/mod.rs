@@ -5,11 +5,12 @@
 //! [`Shell`] frame with theme/direction settings, [`Dialog`] confirmation,
 //! [`Toasts`] feedback, [`Router`] navigation between the note list and the
 //! open note, a [`CommandBus`] so view code dispatches commands instead of
-//! mutating state, a [`Store`] holding notes, settings, and the numbers the
-//! [`StatsExtension`] shows, and an [`ExtensionRegistry`] the application
-//! loads that extension into. Notes are stored with a hand-rolled
-//! tab-separated encoding (see [`encode_notes`]/[`decode_notes`]); there is
-//! no database and no new dependency.
+//! mutating state, a [`Store`] holding notes and settings, an [`AppState`]
+//! holding the live statistics the [`StatsExtension`] shows, and an
+//! [`ExtensionRegistry`] the application loads that extension into. Notes are
+//! stored with a hand-rolled tab-separated encoding (see
+//! [`encode_notes`]/[`decode_notes`]); there is no database and no new
+//! dependency.
 use eframe::egui::{self, Id, RichText, Ui};
 use faseela_ui::{
     app::{AppSettings, Shell, ShellSection, ShellState},
@@ -21,6 +22,7 @@ use faseela_ui::{
     extensions::{Extension, ExtensionRegistry},
     forms::{SearchField, TextField},
     router::Router,
+    state::AppState,
     store::Store,
     theme,
     toasts::{Toast, ToastTone, Toasts},
@@ -75,6 +77,7 @@ pub struct NotesApp {
     router: Router,
     commands: CommandBus<NoteCommand>,
     store: Store,
+    state: AppState,
     extensions: ExtensionRegistry<NoteCommand>,
     notes: Vec<Note>,
     editor: Editor,
@@ -84,8 +87,17 @@ pub struct NotesApp {
     toasts: Toasts,
 }
 
+/// Live statistics, kept in the shared [`AppState`] for the
+/// [`StatsExtension`] to read.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct Stats {
+    notes: usize,
+    words: usize,
+    chars: usize,
+}
+
 /// An example extension: a Statistics section that reads its numbers from
-/// the shared store, which the application keeps up to date.
+/// the shared state, which the application keeps up to date.
 struct StatsExtension;
 
 impl Extension<NoteCommand> for StatsExtension {
@@ -102,26 +114,28 @@ impl Extension<NoteCommand> for StatsExtension {
     }
 
     fn render(&mut self, ui: &mut Ui, ctx: &mut AppContext<'_, NoteCommand>) {
-        let notes = ctx.store.get_i64("stats.notes").unwrap_or(0);
-        let words = ctx.store.get_i64("stats.words").unwrap_or(0);
-        let chars = ctx.store.get_i64("stats.chars").unwrap_or(0);
+        let stats = ctx.state.get::<Stats>().unwrap_or_default();
         Card::new().show(ui, |ui| {
             SectionHeader::new("Statistics")
-                .caption("An example extension: it reads its numbers from the shared store.")
+                .caption("An example extension: it reads its numbers from the shared state.")
                 .show(ui);
             ui.add_space(8.0);
             ui.label(format!(
-                "{notes} note{} · {words} words · {chars} characters",
-                if notes == 1 { "" } else { "s" }
+                "{} note{} · {} words · {} characters",
+                stats.notes,
+                if stats.notes == 1 { "" } else { "s" },
+                stats.words,
+                stats.chars
             ));
             ui.add_space(8.0);
             ui.label(format!("Current route: {}", ctx.router.current().path()));
+            ui.label(format!("State version: {}", ctx.state.version()));
         });
     }
 }
 
-/// Recompute the statistics the [`StatsExtension`] reads from the store.
-fn update_stats(store: &mut Store, notes: &[Note]) {
+/// Recompute the statistics the [`StatsExtension`] reads from the state.
+fn update_stats(state: &mut AppState, notes: &[Note]) {
     let words: usize = notes
         .iter()
         .map(|note| note.title.split_whitespace().count() + note.body.split_whitespace().count())
@@ -130,9 +144,11 @@ fn update_stats(store: &mut Store, notes: &[Note]) {
         .iter()
         .map(|note| note.title.chars().count() + note.body.chars().count())
         .sum();
-    store.set_i64("stats.notes", notes.len() as i64);
-    store.set_i64("stats.words", words as i64);
-    store.set_i64("stats.chars", chars as i64);
+    state.set(Stats {
+        notes: notes.len(),
+        words,
+        chars,
+    });
 }
 
 impl Default for NotesApp {
@@ -157,11 +173,18 @@ impl Default for NotesApp {
         let mut commands = CommandBus::new();
         let mut toasts = Toasts::new();
         let mut store = Store::new();
-        update_stats(&mut store, &notes);
+        let mut state = AppState::new();
+        update_stats(&mut state, &notes);
         let mut extensions = ExtensionRegistry::new();
         extensions.register(StatsExtension);
         {
-            let mut ctx = AppContext::new(&mut router, &mut commands, &mut toasts, &mut store);
+            let mut ctx = AppContext::new(
+                &mut router,
+                &mut commands,
+                &mut toasts,
+                &mut store,
+                &mut state,
+            );
             extensions.load_all(&mut ctx);
         }
         Self {
@@ -169,6 +192,7 @@ impl Default for NotesApp {
             router,
             commands,
             store,
+            state,
             extensions,
             notes,
             editor,
@@ -200,7 +224,8 @@ impl NotesApp {
         if let Some(encoded) = store.get("settings") {
             shell.settings = AppSettings::decode(encoded);
         }
-        update_stats(&mut store, &notes);
+        let mut state = AppState::new();
+        update_stats(&mut state, &notes);
         let mut router = Router::new("/");
         if !notes.is_empty() {
             router.push("/notes/0");
@@ -210,7 +235,13 @@ impl NotesApp {
         let mut extensions = ExtensionRegistry::new();
         extensions.register(StatsExtension);
         {
-            let mut ctx = AppContext::new(&mut router, &mut commands, &mut toasts, &mut store);
+            let mut ctx = AppContext::new(
+                &mut router,
+                &mut commands,
+                &mut toasts,
+                &mut store,
+                &mut state,
+            );
             extensions.load_all(&mut ctx);
         }
         let mut app = Self {
@@ -218,6 +249,7 @@ impl NotesApp {
             router,
             commands,
             store,
+            state,
             extensions,
             notes,
             editor: Editor::default(),
@@ -248,7 +280,7 @@ impl eframe::App for NotesApp {
         if self.dirty || self.store.get("settings") != Some(settings_encoded.as_str()) {
             self.store.set("notes", encode_notes(&self.notes));
             self.store.set("settings", settings_encoded);
-            update_stats(&mut self.store, &self.notes);
+            update_stats(&mut self.state, &self.notes);
             if let Some(storage) = frame.storage_mut() {
                 storage.set_string(STORAGE_KEY, self.store.encode());
             }
@@ -261,6 +293,7 @@ impl eframe::App for NotesApp {
             router,
             commands,
             store,
+            state,
             extensions,
             notes,
             editor,
@@ -270,7 +303,7 @@ impl eframe::App for NotesApp {
             toasts,
         } = self;
         Shell::new("Faseela Notes", &sections)
-            .subtitle("faseela-ui 0.4")
+            .subtitle("faseela-ui 0.5")
             .show(ui, shell, |ui, selected| match selected {
                 0 => notes_section(
                     ui,
@@ -288,8 +321,13 @@ impl eframe::App for NotesApp {
                         return;
                     };
                     let id = section.id;
-                    let mut ctx =
-                        AppContext::new(&mut *router, &mut *commands, &mut *toasts, &mut *store);
+                    let mut ctx = AppContext::new(
+                        &mut *router,
+                        &mut *commands,
+                        &mut *toasts,
+                        &mut *store,
+                        &mut *state,
+                    );
                     extensions.render(id, ui, &mut ctx);
                 }
             });
@@ -297,7 +335,13 @@ impl eframe::App for NotesApp {
         // Handle commands drained from view code, in dispatch order.
         // Extensions get the first chance at each command.
         for command in commands.drain() {
-            let mut ctx = AppContext::new(&mut *router, &mut *commands, &mut *toasts, &mut *store);
+            let mut ctx = AppContext::new(
+                &mut *router,
+                &mut *commands,
+                &mut *toasts,
+                &mut *store,
+                &mut *state,
+            );
             if extensions.handle_command(&command, &mut ctx) {
                 continue;
             }
@@ -374,7 +418,7 @@ impl eframe::App for NotesApp {
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
         self.store.set("notes", encode_notes(&self.notes));
         self.store.set("settings", self.shell.settings.encode());
-        update_stats(&mut self.store, &self.notes);
+        update_stats(&mut self.state, &self.notes);
         storage.set_string(STORAGE_KEY, self.store.encode());
     }
 }
@@ -557,7 +601,7 @@ fn about_section(ui: &mut Ui, note_count: usize) {
         ui.add_space(8.0);
         ui.label(
             RichText::new(format!(
-                "Built with faseela-ui 0.4 — Shell, Dialog, Toasts, Router, CommandBus, \
+                "Built with faseela-ui 0.5 — Shell, Dialog, Toasts, Router, CommandBus, \
                 Store, extensions, forms, and theme. \
                 Active preset: {}. Direction: {}.",
                 theme::active_preset(ui.ctx()).label(),

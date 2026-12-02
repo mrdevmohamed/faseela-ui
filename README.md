@@ -60,7 +60,8 @@ widgets use the same palette.
 | `router` | `Route`, `Router` (normalized paths, `:param` matching, back/forward history) |
 | `commands` | `CommandBus` (FIFO queue of the application's commands, drained once per frame) |
 | `store` | `Store` (typed key/value storage with a plain-text encoding for persistence) |
-| `context` | `AppContext` (one borrowed handle over router, command bus, toasts, and store) |
+| `state` | `AppState` (app-wide shared state: one typed value per type, with a version counter) |
+| `context` | `AppContext` (one borrowed handle over router, command bus, toasts, store, and state) |
 | `extensions` | `Extension`, `ExtensionRegistry` (add-ons: sidebar sections, command handling, rendering, lifecycle) |
 | `dialogs` | `Dialog`, `DialogResponse`, `confirm_dialog` |
 | `toasts` | `Toast`, `Toasts`, `ToastTone` |
@@ -306,10 +307,13 @@ commands (an enum it defines) instead of mutating state, and the application
 drains the queue once per frame and handles each command in order. Shared
 data lives in a [`Store`]: typed key/value storage whose whole content
 encodes to one plain-text string for persistence — the notes example keeps
-its notes blob, its settings, and its extension's statistics in one store.
+its notes blob and its settings in one store. Live typed values shared
+across the app live in an [`AppState`]: one value per type, with a version
+counter for change detection — the notes example keeps its statistics there
+for its extension to read.
 Add-ons are [`Extension`]s registered in an [`ExtensionRegistry`]: they add
 sidebar sections, handle drained commands, and render their own content,
-all through one borrowed [`AppContext`] (router, bus, toasts, store). The
+all through one borrowed [`AppContext`] (router, bus, toasts, store, state). The
 notes example ships a Statistics extension as the pattern to copy.
 
 ```bash

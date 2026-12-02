@@ -22,6 +22,7 @@
 //!     context::AppContext,
 //!     extensions::{Extension, ExtensionRegistry},
 //!     router::Router,
+//!     state::AppState,
 //!     store::Store,
 //!     toasts::Toasts,
 //! };
@@ -43,13 +44,20 @@
 //! let mut commands: CommandBus<String> = CommandBus::new();
 //! let mut toasts = Toasts::new();
 //! let mut store = Store::new();
+//! let mut state = AppState::new();
 //! let mut registry = ExtensionRegistry::new();
 //! registry.register(Hello);
 //! assert_eq!(registry.len(), 1);
 //! assert_eq!(registry.ids(), vec!["hello"]);
 //! assert_eq!(registry.sections().len(), 1);
 //!
-//! let mut ctx = AppContext::new(&mut router, &mut commands, &mut toasts, &mut store);
+//! let mut ctx = AppContext::new(
+//!     &mut router,
+//!     &mut commands,
+//!     &mut toasts,
+//!     &mut store,
+//!     &mut state,
+//! );
 //! registry.load_all(&mut ctx);
 //! ```
 
@@ -199,7 +207,9 @@ impl<C> ExtensionRegistry<C> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{commands::CommandBus, router::Router, store::Store, toasts::Toasts};
+    use crate::{
+        commands::CommandBus, router::Router, state::AppState, store::Store, toasts::Toasts,
+    };
 
     /// A test extension that records lifecycle calls in the shared store
     /// and handles one command.
@@ -251,8 +261,9 @@ mod tests {
         commands: &'a mut CommandBus<String>,
         toasts: &'a mut Toasts,
         store: &'a mut Store,
+        state: &'a mut AppState,
     ) -> AppContext<'a, String> {
-        AppContext::new(router, commands, toasts, store)
+        AppContext::new(router, commands, toasts, store, state)
     }
 
     #[test]
@@ -283,14 +294,27 @@ mod tests {
         let mut commands = CommandBus::new();
         let mut toasts = Toasts::new();
         let mut store = Store::new();
+        let mut state = AppState::new();
         let mut registry = ExtensionRegistry::new();
         registry.register(Recorder);
 
-        let mut ctx = context(&mut router, &mut commands, &mut toasts, &mut store);
+        let mut ctx = context(
+            &mut router,
+            &mut commands,
+            &mut toasts,
+            &mut store,
+            &mut state,
+        );
         registry.load_all(&mut ctx);
         assert_eq!(ctx.store.get("recorder.loaded"), Some("yes"));
 
-        let mut ctx = context(&mut router, &mut commands, &mut toasts, &mut store);
+        let mut ctx = context(
+            &mut router,
+            &mut commands,
+            &mut toasts,
+            &mut store,
+            &mut state,
+        );
         registry.unload_all(&mut ctx);
         assert_eq!(ctx.store.get("recorder.unloaded"), Some("yes"));
     }
@@ -301,11 +325,18 @@ mod tests {
         let mut commands = CommandBus::new();
         let mut toasts = Toasts::new();
         let mut store = Store::new();
+        let mut state = AppState::new();
         let mut registry = ExtensionRegistry::new();
         registry.register(Recorder);
         registry.register(Empty);
 
-        let mut ctx = context(&mut router, &mut commands, &mut toasts, &mut store);
+        let mut ctx = context(
+            &mut router,
+            &mut commands,
+            &mut toasts,
+            &mut store,
+            &mut state,
+        );
         assert!(registry.handle_command(&"record-me".to_owned(), &mut ctx));
         assert!(!registry.handle_command(&"unknown".to_owned(), &mut ctx));
     }
@@ -316,10 +347,17 @@ mod tests {
         let mut commands = CommandBus::new();
         let mut toasts = Toasts::new();
         let mut store = Store::new();
+        let mut state = AppState::new();
         let mut registry = ExtensionRegistry::new();
         registry.register(Recorder);
 
-        let mut ctx = context(&mut router, &mut commands, &mut toasts, &mut store);
+        let mut ctx = context(
+            &mut router,
+            &mut commands,
+            &mut toasts,
+            &mut store,
+            &mut state,
+        );
         assert!(registry.unregister("recorder", &mut ctx));
         assert_eq!(ctx.store.get("recorder.unloaded"), Some("yes"));
         assert_eq!(registry.len(), 0);

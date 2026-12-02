@@ -166,6 +166,47 @@ impl Showcase {
                 .color(tokens.muted_text),
             );
         });
+
+        ui.add_space(12.0);
+        card(ui, |ui| {
+            SectionHeader::new("App state")
+                .caption(
+                    "One typed value per type, shared across the app — with a version counter.",
+                )
+                .show(ui);
+            ui.add_space(8.0);
+            ui.horizontal_wrapped(|ui| {
+                if Button::new("Increment counter")
+                    .variant(ButtonVariant::Outline)
+                    .size(ControlSize::Small)
+                    .id(Id::unique("showcase-state-increment"))
+                    .show(ui)
+                    .clicked()
+                {
+                    let next = self.state.get::<DemoCounter>().unwrap_or_default().0 + 1;
+                    self.state.set(DemoCounter(next));
+                }
+                if Button::new("Reset counter")
+                    .variant(ButtonVariant::Ghost)
+                    .size(ControlSize::Small)
+                    .id(Id::unique("showcase-state-reset"))
+                    .show(ui)
+                    .clicked()
+                {
+                    self.state.remove::<DemoCounter>();
+                }
+            });
+            ui.add_space(8.0);
+            let counter = self.state.get::<DemoCounter>().unwrap_or_default().0;
+            ui.label(
+                RichText::new(format!(
+                    "Shared counter: {counter} · state version: {}",
+                    self.state.version()
+                ))
+                .size(10.5)
+                .color(tokens.muted_text),
+            );
+        });
     }
 
     pub(super) fn tab_strip(&mut self, ui: &mut Ui) {

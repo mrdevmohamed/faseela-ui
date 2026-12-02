@@ -8,7 +8,7 @@ mod foundations;
 mod layout;
 mod navigation;
 
-use super::{DemoCommand, Showcase, helpers::*, navigation::SECTIONS};
+use super::{DemoCommand, DemoCounter, Showcase, helpers::*, navigation::SECTIONS};
 use eframe::egui::{RichText, Ui};
 use faseela_ui::theme;
 
