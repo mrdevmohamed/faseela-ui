@@ -12,6 +12,7 @@ pub use crate::{
     dock::{DockSide, DockState},
     extensions::{Extension, ExtensionRegistry},
     forms::{Checkbox, RadioGroup, SearchField, Select, Switch, TextField},
+    lifecycle::{CloseDecision, Lifecycle, LifecyclePhase},
     navigation::{Breadcrumb, ButtonGroup, SegmentedControl},
     router::{Route, Router},
     state::AppState,

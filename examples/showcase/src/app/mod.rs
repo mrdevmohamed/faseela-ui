@@ -11,6 +11,7 @@ use faseela_ui::{
     direction::{self, Direction},
     dock::DockState,
     layout::SplitSize,
+    lifecycle::Lifecycle,
     router::Router,
     state::AppState,
     theme::{self, ThemePreset},
@@ -72,6 +73,8 @@ pub(crate) struct Showcase {
     commands: CommandBus<DemoCommand>,
     command_log: Vec<String>,
     state: AppState,
+    lifecycle: Lifecycle,
+    lifecycle_note: String,
 }
 
 impl Default for Showcase {
@@ -111,6 +114,8 @@ impl Default for Showcase {
             commands: CommandBus::new(),
             command_log: Vec::new(),
             state: AppState::new(),
+            lifecycle: Lifecycle::new(),
+            lifecycle_note: "Not started yet.".to_owned(),
         }
     }
 }

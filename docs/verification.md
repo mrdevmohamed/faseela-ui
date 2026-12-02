@@ -29,7 +29,10 @@ shared state (one typed value per type, with a version counter), and the
 context handle now also carries it. The 0.6.0 `dock` module adds dockable
 panels (a split tree of tabbed leaves, draggable dividers, and a one-string
 layout encoding); the notes example keeps its list/editor split in a dock
-and restores it from the store. Applications still own routes' meaning,
+and restores it from the store. The 0.7.0 `lifecycle` module adds the
+application lifecycle (starting/running/closing/closed phases with an
+unsaved-changes gate on close); the notes example wires its window close
+through it. Applications still own routes' meaning,
 command types, and where the store's encoding is persisted; the notes example
 shows one minimal wiring with `eframe` storage, including a Statistics
 extension that reads its numbers from the shared state. Existing
@@ -48,6 +51,7 @@ their module re-exports.
 | `router.rs` | Normalized routes with `:param` matching and a back/forward history stack. No query strings, guards, or storage. |
 | `commands.rs` | FIFO queue of the application's commands; view code dispatches, the application drains once per frame. |
 | `store.rs` | Typed key/value storage with a deterministic plain-text encoding for persistence and extension sharing. |
+| `lifecycle.rs` | Application lifecycle: starting/running/closing/closed phases with an unsaved-changes gate on close. |
 | `dock.rs` | Dockable panels: a split tree of tabbed leaves with split/close/move/select, draggable dividers, and a one-string layout encoding. |
 | `state.rs` | App-wide shared state: one typed value per type, with a version counter for change detection. |
 | `context.rs` | One borrowed handle over router, command bus, toasts, store, and state, handed to extensions. |
@@ -90,7 +94,7 @@ misrepresented; see [Arabic support](arabic-support.md) for upstream feasibility
 
 Automated evidence in this checkout:
 
-- 163 library unit tests, 13 public-API interaction/accessibility/Unicode integration tests, 27
+- 169 library unit tests, 13 public-API interaction/accessibility/Unicode integration tests, 28
   rustdoc examples, 3 notes-example tests, and 14 showcase tests.
 - Automated interaction events cover pointer and keyboard behavior, AccessKit node state, popup
   selection/dismissal, clipboard text and IME commit in egui's test harness. This does not assert
@@ -135,6 +139,12 @@ the basic browser captures are uploaded as an artifact; run IDs are available fr
 branch is pushed.
 
 ## Changes and compatibility
+
+Version `0.7.0` adds the `lifecycle` module (`Lifecycle`,
+`LifecyclePhase`, `CloseDecision`) and re-exports it from the `prelude`;
+the notes example wires its window close through it (dirty close shows a
+"Save and quit" dialog) and the showcase gains a lifecycle card. No
+breaking change.
 
 Version `0.6.0` adds the `dock` module (`DockState`, `DockSide`) and
 re-exports them from the `prelude`; the notes example keeps its list/editor
