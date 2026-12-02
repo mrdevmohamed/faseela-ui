@@ -39,7 +39,7 @@ fn settings_decode_ignores_unknown_fields_and_values() {
     assert_eq!(
         AppSettings::decode("theme=banana;direction=rtl;future=1"),
         AppSettings {
-            theme: ThemePreset::FaseelaDark,
+            theme: ThemePreset::Light,
             rtl: true,
         }
     );

@@ -159,6 +159,13 @@ branch is pushed.
 
 ## Changes and compatibility
 
+Version `0.13.0` makes `Light` the default preset, so applications open
+on the light platform look first; `FaseelaDark` stays available as index
+0 and through `ThemePreset::FaseelaDark`, and stored settings keep their
+meaning (`theme=0` still loads `FaseelaDark`). The showcase and the
+notes example now start from `ThemePreset::default()` instead of a
+hardcoded dark preset. No breaking change.
+
 Version `0.12.0` reworks the default themes to look like a normal Windows /
 macOS app: `FaseelaDark` is now neutral dark grays (`#202020` page) with a
 standard light-blue accent, and `Light` is a light-gray page with white

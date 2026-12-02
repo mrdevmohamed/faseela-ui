@@ -180,7 +180,7 @@ disabled item stays visible and named in both the bar and the overflow menu.
 
 ## Themes and contrast
 
-The four presets are `FaseelaDark` (default), `Midnight`, `Forest`, and `Light`. `ThemePreset::ALL`,
+The four presets are `FaseelaDark`, `Midnight`, `Forest`, and `Light` (default). `ThemePreset::ALL`,
 `from_index`, and `label` provide stable selection data. `FaseelaDark` and `Light` follow the
 platform look — neutral grays with a standard blue accent, like a normal Windows or macOS app —
 while `Midnight` and `Forest` are tinted alternatives. The brand colors (lapis `#0F196C`, gold
