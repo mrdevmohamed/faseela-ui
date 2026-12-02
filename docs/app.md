@@ -5,8 +5,8 @@ values, selection, and persistence. This guide shows the frame that connects
 the two: `app::Shell`, `app::AppSettings`, `router::Router`,
 `commands::CommandBus`, `store::Store`, `state::AppState`,
 `dock::DockState`, `lifecycle::Lifecycle`, `palette::CommandPalette`,
-`shortcuts::ShortcutRegistry`, `context::AppContext`,
-`extensions::ExtensionRegistry`, `dialogs::Dialog`,
+`shortcuts::ShortcutRegistry`, `menus::MenuBar`,
+`context::AppContext`, `extensions::ExtensionRegistry`, `dialogs::Dialog`,
 and `toasts::Toasts`. The complete working example is `examples/notes`.
 
 ## The shell
@@ -387,6 +387,68 @@ shortcuts.bind(
   registry at the top of `ui()`; the showcase binds Ctrl+S and Ctrl+K the
   same way and lists its bindings in a feedback card.
 
+## Menus
+
+A `MenuBar` is the application's menus described as data, rendered on
+top of egui's own menu bar. A menu holds entries — a clickable
+`MenuItem`, a separator, or a submenu — and `show` returns the id of
+the item clicked this frame, if any. The application decides what the
+id means, usually dispatching a command on its `CommandBus`:
+
+```rust
+use egui::{Key, KeyboardShortcut, Modifiers};
+use faseela_ui::menus::{Menu, MenuBar, MenuEntry, MenuItem};
+
+let bar = MenuBar::new(vec![Menu::new(
+    "File",
+    vec![
+        MenuEntry::Item(
+            MenuItem::new("new", "New note")
+                .shortcut(KeyboardShortcut::new(Modifiers::COMMAND, Key::N)),
+        ),
+        MenuEntry::Separator,
+        MenuEntry::Item(MenuItem::new("delete", "Delete note").enabled(false)),
+    ],
+)]);
+// Once per frame, in `App::ui`, before the shell:
+// if let Some(id) = bar.show(ui) { commands.dispatch(command_for(&id)); }
+```
+
+- The bar keeps no state of its own — egui owns which menu is open — so
+  the application rebuilds its `MenuBar` every frame from its current
+  state. That is also how an item's `enabled` flag follows the
+  selection: the notes example disables Delete when no note is selected.
+- An item's shortcut, when set, is shown next to its label (inline, not
+  right-aligned — egui's menu buttons take a single text), formatted
+  with `shortcuts::format_shortcut`, so the shortcut shown in the menu
+  is the same one the `ShortcutRegistry` binds. A checked item
+  (`MenuItem::checked`) shows a check mark before its label; a disabled
+  item is shown greyed out and never reports a click.
+- Clicking an item closes the menu it was in — the whole chain, when the
+  item is inside a submenu. Submenus open on hover, the way egui's own
+  menus do.
+- The bar belongs at the top of `App::ui`, rendered before the shell:
+  no panel is needed, because the shell is plain layout inside the
+  application's Ui, not an egui panel — the bar takes a strip at the top
+  and the shell flows below it. A menu bar rendered after the shell
+  would sit below the content instead:
+
+```rust
+// Once per frame, in `App::ui`, before the shell:
+if let Some(id) = bar.show(ui) {
+    commands.dispatch(command_for(&id));
+}
+```
+
+- The notes example renders a File / View / Help bar this way: File has
+  New (Ctrl+N), Save (Ctrl+S), and Delete (disabled without a selection);
+  View has All notes and Command palette (Ctrl+K); Help has About, which
+  shows a toast. Every item dispatches a `NoteCommand` through the same
+  drain loop as every other action. The showcase renders a Demo / View
+  bar the same way — its View items jump to sections — and lists its
+  menus in a feedback card, built from the same `demo_menus()` helper,
+  so the card and the bar never drift apart.
+
 ## Extensions
 
 An `Extension` is a small unit of application behavior: it can add sidebar
@@ -490,7 +552,7 @@ dismissed early. Tones are `Info`, `Success`, `Warning`, and `Error`.
 
 The application frame is now complete: shell, settings, routing, commands,
 store, state, docking, extensions, dialogs, toasts, lifecycle, command
-palette, and keyboard shortcuts. What stays deliberately outside is
+palette, keyboard shortcuts, and menus. What stays deliberately outside is
 everything below and beside the frame: the window itself and the event loop
 (`eframe` owns those), the storage backend (`AppSettings::encode` and
 `Store::encode` are strings, not a backend), and process-level concerns —

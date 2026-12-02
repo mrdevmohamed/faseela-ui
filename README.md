@@ -65,6 +65,7 @@ widgets use the same palette.
 | `lifecycle` | `Lifecycle` (application lifecycle: starting/running/closing/closed phases with an unsaved-changes gate on close) |
 | `palette` | `CommandPalette` (command palette: fuzzy-searched commands with keyboard navigation, opened with Ctrl+K) |
 | `shortcuts` | `ShortcutRegistry` (keyboard shortcuts bound to commands on the bus, polled once per frame; `parse_shortcut`/`format_shortcut` for shortcut text) |
+| `menus` | `MenuBar` (menu bar: menus described as data — items, separators, submenus — rendered on egui's menu bar, returning the clicked item's id) |
 | `context` | `AppContext` (one borrowed handle over router, command bus, toasts, store, and state) |
 | `extensions` | `Extension`, `ExtensionRegistry` (add-ons: sidebar sections, command handling, rendering, lifecycle) |
 | `dialogs` | `Dialog`, `DialogResponse`, `confirm_dialog` |
@@ -259,7 +260,10 @@ it, search it, or use it as a general-purpose text layout engine.
 Start from the shell instead of a blank window. `Shell` draws the responsive
 sidebar/mobile frame and the theme/direction controls; the application owns
 its sections, state, and commands. `Dialog` confirms destructive actions and
-`Toasts` reports results, both without any new dependency.
+`Toasts` reports results, both without any new dependency. `MenuBar` adds the
+classic menu bar on top: menus described as data, rendered at the top
+of `App::ui` before the shell, with clicks dispatched as commands on
+the bus.
 
 ```rust
 use faseela_ui::{
