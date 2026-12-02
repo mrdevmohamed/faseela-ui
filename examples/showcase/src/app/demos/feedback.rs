@@ -2,6 +2,7 @@ use super::*;
 use eframe::egui::{Id, RichText, Ui};
 use faseela_ui::{
     buttons::{Button, ButtonVariant, ControlSize},
+    shortcuts::format_shortcut,
     theme,
     toasts::{Toast, ToastTone},
     widgets::{
@@ -271,6 +272,35 @@ impl Showcase {
                 RichText::new(format!("Last action: {}", self.last_action))
                     .size(10.5)
                     .color(tokens.muted_text),
+            );
+        });
+
+        ui.add_space(12.0);
+        card(ui, |ui| {
+            SectionHeader::new("Keyboard shortcuts")
+                .caption(
+                    "The application's shortcuts, bound in a ShortcutRegistry and \
+                    polled once per frame. Press one to see it land in the command \
+                    log above.",
+                )
+                .show(ui);
+            ui.add_space(8.0);
+            for (shortcut, command) in self.shortcuts.bindings() {
+                ui.label(
+                    RichText::new(format!("{} — {:?}", format_shortcut(shortcut), command))
+                        .size(11.0)
+                        .color(tokens.text),
+                );
+            }
+            ui.add_space(8.0);
+            ui.label(
+                RichText::new(
+                    "Bindings are checked most-specific first: Ctrl+Shift+S must come \
+                    before Ctrl+S, because egui matches logically and ignores extra \
+                    Shift and Alt.",
+                )
+                .size(10.5)
+                .color(tokens.muted_text),
             );
         });
     }

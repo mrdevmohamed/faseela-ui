@@ -5,7 +5,7 @@ values, selection, and persistence. This guide shows the frame that connects
 the two: `app::Shell`, `app::AppSettings`, `router::Router`,
 `commands::CommandBus`, `store::Store`, `state::AppState`,
 `dock::DockState`, `lifecycle::Lifecycle`, `palette::CommandPalette`,
-`context::AppContext`,
+`shortcuts::ShortcutRegistry`, `context::AppContext`,
 `extensions::ExtensionRegistry`, `dialogs::Dialog`,
 and `toasts::Toasts`. The complete working example is `examples/notes`.
 
@@ -25,7 +25,7 @@ let mut shell = ShellState::default();
 
 // Inside `eframe::App::ui`:
 Shell::new("My notes", &sections)
-    .subtitle("faseela-ui 0.8")
+    .subtitle("faseela-ui 0.9")
     .show(ui, &mut shell, |ui, selected| {
         match selected {
             0 => { /* notes content */ }
@@ -328,6 +328,65 @@ assert_eq!(palette.matches().len(), 1);
   row for a frame before pressing, because the window's hit test is
   computed from the previous pass.)
 
+## Keyboard shortcuts
+
+A `ShortcutRegistry` binds keyboard shortcuts to commands on the
+application's `CommandBus`, and the application polls it once per frame:
+
+```rust
+use egui::{Key, KeyboardShortcut, Modifiers};
+use faseela_ui::commands::CommandBus;
+use faseela_ui::shortcuts::ShortcutRegistry;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum AppCommand { Save, New }
+
+let mut shortcuts = ShortcutRegistry::new();
+shortcuts.bind(
+    KeyboardShortcut::new(Modifiers::COMMAND, Key::S),
+    AppCommand::Save,
+);
+shortcuts.bind(
+    KeyboardShortcut::new(Modifiers::COMMAND, Key::N),
+    AppCommand::New,
+);
+// Once per frame, in `App::ui`:
+// if let Some(command) = shortcuts.poll(ctx) {
+//     commands.dispatch(command);
+// }
+```
+
+- A shortcut is egui's own `KeyboardShortcut` (a set of modifiers plus one
+  logical key) — the library does not invent a second type. `COMMAND` is
+  the logical command key (Ctrl on Windows and Linux, Cmd on macOS); bind
+  it for shortcuts that should feel native everywhere, and the physical
+  `CTRL` only when the shortcut really means the Ctrl key.
+- `poll` returns the first binding whose shortcut was pressed, and the
+  match consumes the key event, so the same press is never reported twice
+  and never reaches a text field as input. Bindings are checked in the
+  order they were added, and the most specific binding must come first:
+  egui matches logically, so extra Shift and Alt are ignored, and a pressed
+  `Ctrl+Shift+S` would otherwise match a plain `Ctrl+S` binding before a
+  `Ctrl+Shift+S` one.
+- Shortcuts that would interfere with editing text (plain keys, or
+  Alt/Shift with an arrow or Home/End) are skipped while a widget has
+  keyboard focus — that is egui's `conflicts_with_text_editing` rule, and
+  `poll` applies it for the application. `Ctrl+S` does not conflict, so it
+  fires even while the editor has focus.
+- `parse_shortcut("Ctrl+S")` parses shortcut text (case-insensitive,
+  `+`-joined; `Ctrl` and `Cmd` both mean the logical command key; the key
+  is a letter, a digit, an F-key, or a named key like `Enter` or
+  `ArrowLeft`), and `format_shortcut` formats one back for the current
+  platform — the two round-trip, so menus and settings can show and store
+  shortcuts as text. `bind` replaces an earlier binding for the same
+  shortcut and returns the command it replaced; `shortcut_for` finds the
+  shortcut for a command, so a menu can show it next to the command's
+  label.
+- The notes example binds Ctrl+S (save), Ctrl+N (new note), and Ctrl+K
+  (toggle the palette, a `NoteCommand` like any other) and polls the
+  registry at the top of `ui()`; the showcase binds Ctrl+S and Ctrl+K the
+  same way and lists its bindings in a feedback card.
+
 ## Extensions
 
 An `Extension` is a small unit of application behavior: it can add sidebar
@@ -430,10 +489,11 @@ dismissed early. Tones are `Info`, `Success`, `Warning`, and `Error`.
 ## What the library still does not own
 
 The application frame is now complete: shell, settings, routing, commands,
-store, state, docking, extensions, dialogs, toasts, lifecycle, and command
-palette. What stays deliberately outside is everything below and beside the
-frame: the window itself and the event loop (`eframe` owns those), the
-storage backend (`AppSettings::encode` and `Store::encode` are strings, not
-a backend), and process-level concerns — background work, crash recovery,
-and updates. Applications keep those decisions; the notes example shows one
-minimal way to wire the frame with `eframe` storage.
+store, state, docking, extensions, dialogs, toasts, lifecycle, command
+palette, and keyboard shortcuts. What stays deliberately outside is
+everything below and beside the frame: the window itself and the event loop
+(`eframe` owns those), the storage backend (`AppSettings::encode` and
+`Store::encode` are strings, not a backend), and process-level concerns —
+background work, crash recovery, and updates. Applications keep those
+decisions; the notes example shows one minimal way to wire the frame with
+`eframe` storage.

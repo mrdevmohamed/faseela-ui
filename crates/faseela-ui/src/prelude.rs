@@ -16,6 +16,7 @@ pub use crate::{
     navigation::{Breadcrumb, ButtonGroup, SegmentedControl},
     palette::{CommandPalette, PaletteItem},
     router::{Route, Router},
+    shortcuts::{Shortcut, ShortcutRegistry, format_shortcut, parse_shortcut},
     state::AppState,
     store::Store,
     theme::{ThemePreset, ThemeTokens},

@@ -89,6 +89,11 @@ application behavior into the reusable library.
   one borrowed context handle over the shared pieces, and an extension
   registry — using only the standard library (plus egui's `Ui` for extension
   rendering); they copy no upstream source.
+- `crates/faseela-ui/src/shortcuts.rs` is Faseela-owned and
+  dependency-free. It adds the keyboard-shortcut registry (binding table,
+  once-per-frame polling, shortcut text parsing and formatting) using only
+  the standard library and egui's own `KeyboardShortcut` type; it copies
+  no upstream source.
 - `crates/faseela-ui/src/palette.rs` is Faseela-owned and
   dependency-free. It adds the command palette (fuzzy search, keyboard
   navigation, centered window) using only the standard library and the

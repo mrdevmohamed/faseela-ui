@@ -21,6 +21,7 @@ pub mod navigation;
 pub mod palette;
 pub mod prelude;
 pub mod router;
+pub mod shortcuts;
 pub mod state;
 pub mod store;
 pub mod tabs;
