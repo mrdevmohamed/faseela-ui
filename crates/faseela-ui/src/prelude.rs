@@ -9,6 +9,7 @@ pub use crate::{
     direction::Direction,
     forms::{Checkbox, RadioGroup, SearchField, Select, Switch, TextField},
     navigation::{Breadcrumb, ButtonGroup, SegmentedControl},
+    router::{Route, Router},
     theme::{ThemePreset, ThemeTokens},
     toasts::{Toast, ToastTone, Toasts},
     widgets::{Badge, BadgeTone, Card, EmptyState, ProgressBar, SectionHeader, StatusIndicator},

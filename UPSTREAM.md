@@ -79,6 +79,9 @@ application behavior into the reusable library.
   shell, settings encoding, confirmation dialogs, and toast notifications on egui's public
   `Window`, `Area`, `ScrollArea`, and interaction APIs, following the showcase's shell pattern.
   They copy no upstream source and introduce no router, command bus, or persistence model.
+- `crates/faseela-ui/src/router.rs` is Faseela-owned, dependency-free, and uses
+  only the standard library. It normalizes paths, matches `:param` segments,
+  and keeps a back/forward history stack; it copies no upstream source.
 - `crates/faseela-ui/src/forms/` is Faseela-owned. It builds text fields, search fields,
   checkboxes, switches, radio buttons, radio groups, and selects on egui's public `TextEdit`,
   `ComboBox`, and interaction APIs. It borrows application-owned values and does not introduce a

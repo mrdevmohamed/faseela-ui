@@ -9,6 +9,7 @@ use faseela_ui::{
     dialogs::Dialog,
     direction::{self, Direction},
     layout::SplitSize,
+    router::Router,
     theme::{self, ThemePreset},
     toasts::{Toast, ToastTone, Toasts},
 };
@@ -49,6 +50,7 @@ pub(crate) struct Showcase {
     keyboard_review: bool,
     toasts: Toasts,
     show_demo_dialog: bool,
+    router: Router,
 }
 
 impl Default for Showcase {
@@ -83,6 +85,7 @@ impl Default for Showcase {
             keyboard_review: false,
             toasts: Toasts::new(),
             show_demo_dialog: false,
+            router: Router::new("/"),
         }
     }
 }

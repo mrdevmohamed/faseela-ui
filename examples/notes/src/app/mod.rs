@@ -3,7 +3,8 @@
 //!
 //! It exercises the pieces an application needs beyond single widgets: the
 //! [`Shell`] frame with theme/direction settings, [`Dialog`] confirmation,
-//! [`Toasts`] feedback, and persistence through `eframe` storage. Notes are
+//! [`Toasts`] feedback, [`Router`] navigation between the note list and the
+//! open note, and persistence through `eframe` storage. Notes are
 //! stored with a hand-rolled tab-separated encoding (see
 //! [`encode_notes`]/[`decode_notes`]); there is no database and no new
 //! dependency.
@@ -14,6 +15,7 @@ use faseela_ui::{
     dialogs::Dialog,
     direction,
     forms::{SearchField, TextField},
+    router::Router,
     theme,
     toasts::{Toast, ToastTone, Toasts},
     widgets::{Card, EmptyState, SectionHeader},
@@ -48,6 +50,7 @@ impl Editor {
 
 pub struct NotesApp {
     shell: ShellState,
+    router: Router,
     notes: Vec<Note>,
     editor: Editor,
     search: String,
@@ -70,8 +73,14 @@ impl Default for NotesApp {
         ];
         let mut editor = Editor::default();
         editor.select(0, &notes);
+        // The route mirrors the selection: the first note is open.
+        let mut router = Router::new("/");
+        if !notes.is_empty() {
+            router.push("/notes/0");
+        }
         Self {
             shell: ShellState::default(),
+            router,
             notes,
             editor,
             search: String::new(),
@@ -95,6 +104,7 @@ impl NotesApp {
         }
         let mut app = Self {
             shell: ShellState::default(),
+            router: Router::new("/"),
             notes,
             editor: Editor::default(),
             search: String::new(),
@@ -103,6 +113,9 @@ impl NotesApp {
             toasts: Toasts::new(),
         };
         app.editor.select(0, &app.notes);
+        if !app.notes.is_empty() {
+            app.router.push("/notes/0");
+        }
         app
     }
 
@@ -125,6 +138,7 @@ impl eframe::App for NotesApp {
 
         let Self {
             shell,
+            router,
             notes,
             editor,
             search,
@@ -133,17 +147,20 @@ impl eframe::App for NotesApp {
             toasts,
         } = self;
         Shell::new("Faseela Notes", &NotesApp::sections())
-            .subtitle("faseela-ui 0.2")
+            .subtitle("faseela-ui 0.3")
             .show(ui, shell, |ui, selected| {
                 if selected == 0 {
                     notes_section(
                         ui,
-                        &mut *notes,
-                        &mut *editor,
-                        &mut *search,
-                        &mut *show_delete,
-                        &mut *dirty,
-                        &mut *toasts,
+                        NotesView {
+                            router: &mut *router,
+                            notes: &mut *notes,
+                            editor: &mut *editor,
+                            search: &mut *search,
+                            show_delete: &mut *show_delete,
+                            dirty: &mut *dirty,
+                            toasts: &mut *toasts,
+                        },
                     );
                 } else {
                     about_section(ui, notes.len());
@@ -170,6 +187,7 @@ impl eframe::App for NotesApp {
                 editor.selected = None;
                 editor.title.clear();
                 editor.body.clear();
+                router.replace("/");
                 *dirty = true;
                 *show_delete = false;
                 toasts.push(Toast::new(ToastTone::Warning, "Note deleted"));
@@ -186,15 +204,49 @@ impl eframe::App for NotesApp {
     }
 }
 
-fn notes_section(
-    ui: &mut Ui,
-    notes: &mut Vec<Note>,
-    editor: &mut Editor,
-    search: &mut String,
-    show_delete: &mut bool,
-    dirty: &mut bool,
-    toasts: &mut Toasts,
-) {
+/// The mutable view state `notes_section` needs, grouped so the section
+/// function takes one state argument instead of seven.
+struct NotesView<'a> {
+    router: &'a mut Router,
+    notes: &'a mut Vec<Note>,
+    editor: &'a mut Editor,
+    search: &'a mut String,
+    show_delete: &'a mut bool,
+    dirty: &'a mut bool,
+    toasts: &'a mut Toasts,
+}
+
+fn notes_section(ui: &mut Ui, view: NotesView<'_>) {
+    let NotesView {
+        router,
+        notes,
+        editor,
+        search,
+        show_delete,
+        dirty,
+        toasts,
+    } = view;
+    // The route is the source of truth for which note is open: `/` is the
+    // bare list, `/notes/{index}` opens that note. Going back (or landing on
+    // a stale index after a deletion) closes the editor.
+    let open_index = router
+        .current()
+        .matches("/notes/:index")
+        .and_then(|captures| captures["index"].parse::<usize>().ok())
+        .filter(|index| notes.get(*index).is_some());
+    match open_index {
+        Some(index) if editor.selected != Some(index) => editor.select(index, notes),
+        None if editor.selected.is_some() => {
+            editor.selected = None;
+            editor.title.clear();
+            editor.body.clear();
+            if router.current().matches("/notes/:index").is_some() {
+                router.replace("/");
+            }
+        }
+        _ => {}
+    }
+
     ui.horizontal(|ui| {
         SearchField::new(search)
             .label("Filter notes")
@@ -214,6 +266,7 @@ fn notes_section(
             });
             let index = notes.len() - 1;
             editor.select(index, notes);
+            router.push(format!("/notes/{index}"));
             *dirty = true;
         }
     });
@@ -268,6 +321,7 @@ fn notes_section(
                     .clicked()
                     {
                         editor.select(index, notes);
+                        router.push(format!("/notes/{index}"));
                     }
                     ui.add_space(2.0);
                 }
@@ -280,6 +334,16 @@ fn notes_section(
             return;
         }
         Card::new().show(editor_ui, |ui| {
+            if Button::new("← All notes")
+                .variant(ButtonVariant::Ghost)
+                .size(ControlSize::Small)
+                .id(Id::unique("notes-back"))
+                .show(ui)
+                .clicked()
+                && !router.back()
+            {
+                router.push("/");
+            }
             TextField::new(&mut editor.title)
                 .label("Title")
                 .hint("Note title")
@@ -340,7 +404,7 @@ fn about_section(ui: &mut Ui, note_count: usize) {
         ui.add_space(8.0);
         ui.label(
             RichText::new(format!(
-                "Built with faseela-ui 0.2 — Shell, Dialog, Toasts, forms, and theme. \
+                "Built with faseela-ui 0.3 — Shell, Dialog, Toasts, Router, forms, and theme. \
                 Active preset: {}. Direction: {}.",
                 theme::active_preset(ui.ctx()).label(),
                 if direction::is_rtl(ui) { "RTL" } else { "LTR" }

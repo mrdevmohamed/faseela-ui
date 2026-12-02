@@ -57,6 +57,7 @@ widgets use the same palette.
 | Module | Public components |
 | --- | --- |
 | `app` | `Shell`, `ShellState`, `ShellSection`, `AppSettings` (theme + direction, with a persistable encoding) |
+| `router` | `Route`, `Router` (normalized paths, `:param` matching, back/forward history) |
 | `dialogs` | `Dialog`, `DialogResponse`, `confirm_dialog` |
 | `toasts` | `Toast`, `Toasts`, `ToastTone` |
 | `prelude` | The most commonly used types, for `use faseela_ui::prelude::*;` |
@@ -288,6 +289,13 @@ toasts.show(ui.ctx());
 `eframe` storage or a config file. The complete working example is
 `examples/notes`: notes with search, editing, delete confirmation, toasts, and
 persistence.
+
+Navigation between views is a [`Router`]: push a route such as `/notes/3`
+when the user opens something, go back when they dismiss it, and read the
+current route every frame to decide what to show. Routes are normalized
+paths; `:name` segments capture parameters (`/notes/:id` matches `/notes/3`
+with `id = "3"`). The notes example uses it so the open note is a route and
+the editor's back button is `router.back()`.
 
 ```bash
 cargo run -p faseela-ui-notes
