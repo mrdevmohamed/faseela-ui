@@ -178,7 +178,7 @@ impl Showcase {
                             .color(tokens.muted_text),
                     );
                     ui.label(
-                        RichText::new("Faseela UI 0.1")
+                        RichText::new(format!("Faseela UI {}", env!("CARGO_PKG_VERSION")))
                             .size(9.5)
                             .color(tokens.secondary),
                     );
