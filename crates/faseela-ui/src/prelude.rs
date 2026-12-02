@@ -14,6 +14,7 @@ pub use crate::{
     forms::{Checkbox, RadioGroup, SearchField, Select, Switch, TextField},
     lifecycle::{CloseDecision, Lifecycle, LifecyclePhase},
     navigation::{Breadcrumb, ButtonGroup, SegmentedControl},
+    palette::{CommandPalette, PaletteItem},
     router::{Route, Router},
     state::AppState,
     store::Store,

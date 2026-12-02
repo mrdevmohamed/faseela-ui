@@ -4,7 +4,8 @@ The library owns presentation; the application owns routes, commands, form
 values, selection, and persistence. This guide shows the frame that connects
 the two: `app::Shell`, `app::AppSettings`, `router::Router`,
 `commands::CommandBus`, `store::Store`, `state::AppState`,
-`dock::DockState`, `lifecycle::Lifecycle`, `context::AppContext`,
+`dock::DockState`, `lifecycle::Lifecycle`, `palette::CommandPalette`,
+`context::AppContext`,
 `extensions::ExtensionRegistry`, `dialogs::Dialog`,
 and `toasts::Toasts`. The complete working example is `examples/notes`.
 
@@ -24,7 +25,7 @@ let mut shell = ShellState::default();
 
 // Inside `eframe::App::ui`:
 Shell::new("My notes", &sections)
-    .subtitle("faseela-ui 0.7")
+    .subtitle("faseela-ui 0.8")
     .show(ui, &mut shell, |ui, selected| {
         match selected {
             0 => { /* notes content */ }
@@ -280,6 +281,53 @@ assert!(lifecycle.confirm_close()); // Closing -> Closed
   update mechanism here: lifecycle is the phase and the close decision,
   nothing more.
 
+## Command palette
+
+A `CommandPalette` is a searchable list of the application's commands,
+opened with Ctrl+K (Cmd+K on macOS) and driven with the keyboard:
+
+```rust
+use faseela_ui::palette::{CommandPalette, PaletteItem};
+
+let mut palette = CommandPalette::new(vec![
+    PaletteItem::new("save", "Save note")
+        .subtitle("Apply the editor draft")
+        .keywords(["apply"]),
+    PaletteItem::new("new", "New note").keywords(["create", "add"]),
+]);
+palette.set_query("sav");
+assert_eq!(palette.matches().len(), 1);
+```
+
+- A `PaletteItem` has an id the application matches on, a title, an
+  optional subtitle, and keywords that match without being shown. Items
+  are matched with a dependency-free fuzzy score (case-insensitive
+  subsequence; earlier first matches, fewer gaps, and longer consecutive
+  runs score higher; ties keep item order). `fuzzy_score` is public, so
+  applications can reuse it for their own lists.
+- The application owns the `open` boolean and calls `palette.show(ctx)`
+  while it is true. `show` renders a centered window with the query field
+  focused, Up/Down to move the selection (wrapping), Enter to run the
+  selected item, Escape to dismiss, and click to run a row. It returns a
+  `PaletteResponse` with the selected id (`selected`) or `dismissed`.
+- The palette runs nothing itself: selecting an item returns its id, and
+  the application decides what that id means — usually dispatching a
+  command on its `CommandBus`. It keeps no history and no recent-items
+  list: the item order the application gives is the order results appear
+  in (after the fuzzy score).
+- The notes example wires it end to end: Ctrl+K (or the "Commands ⌘K"
+  button) opens a palette of the note commands plus one "Open" entry per
+  note, and the selected id dispatches a `NoteCommand`. The showcase's
+  feedback section has a palette card that runs real showcase actions
+  (go to a section, toggle theme or direction, open the demo dialog).
+- Rows are single-interaction widgets: the row's space is reserved with
+  `allocate_space` and the click is registered once with `interact`. (An
+  earlier version allocated the row with `allocate_exact_size` first,
+  which registers a second widget on the same rect — the click never
+  reached the row. The palette's click test also rests the pointer on the
+  row for a frame before pressing, because the window's hit test is
+  computed from the previous pass.)
+
 ## Extensions
 
 An `Extension` is a small unit of application behavior: it can add sidebar
@@ -382,10 +430,10 @@ dismissed early. Tones are `Info`, `Success`, `Warning`, and `Error`.
 ## What the library still does not own
 
 The application frame is now complete: shell, settings, routing, commands,
-store, state, docking, extensions, dialogs, toasts, and lifecycle. What
-stays deliberately outside is everything below and beside the frame: the
-window itself and the event loop (`eframe` owns those), the storage backend
-(`AppSettings::encode` and `Store::encode` are strings, not a backend),
-and process-level concerns — background work, crash recovery, and updates.
-Applications keep those decisions; the notes example shows one minimal way
-to wire the frame with `eframe` storage.
+store, state, docking, extensions, dialogs, toasts, lifecycle, and command
+palette. What stays deliberately outside is everything below and beside the
+frame: the window itself and the event loop (`eframe` owns those), the
+storage backend (`AppSettings::encode` and `Store::encode` are strings, not
+a backend), and process-level concerns — background work, crash recovery,
+and updates. Applications keep those decisions; the notes example shows one
+minimal way to wire the frame with `eframe` storage.

@@ -89,6 +89,11 @@ application behavior into the reusable library.
   one borrowed context handle over the shared pieces, and an extension
   registry — using only the standard library (plus egui's `Ui` for extension
   rendering); they copy no upstream source.
+- `crates/faseela-ui/src/palette.rs` is Faseela-owned and
+  dependency-free. It adds the command palette (fuzzy search, keyboard
+  navigation, centered window) using only the standard library and the
+  library's own forms/widgets/theme primitives; it copies no upstream
+  source.
 - `crates/faseela-ui/src/lifecycle.rs` is Faseela-owned and
   dependency-free. It adds the application lifecycle (phases plus an
   unsaved-changes gate on close) using only the standard library; it

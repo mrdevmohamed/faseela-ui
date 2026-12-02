@@ -235,5 +235,43 @@ impl Showcase {
                 );
             }
         });
+
+        ui.add_space(12.0);
+        card(ui, |ui| {
+            SectionHeader::new("Command palette")
+                .caption(
+                    "Fuzzy-search the application's commands and run one — with the \
+                    keyboard or the mouse. Press Ctrl+K anywhere to open it.",
+                )
+                .show(ui);
+            ui.add_space(8.0);
+            ui.horizontal_wrapped(|ui| {
+                if Button::new("Open palette")
+                    .variant(ButtonVariant::Outline)
+                    .size(ControlSize::Small)
+                    .id(Id::unique("showcase-palette-open"))
+                    .show(ui)
+                    .clicked()
+                {
+                    self.palette.clear_query();
+                    self.show_palette = true;
+                }
+                if Button::new("Toggle theme")
+                    .variant(ButtonVariant::Ghost)
+                    .size(ControlSize::Small)
+                    .id(Id::unique("showcase-palette-theme"))
+                    .show(ui)
+                    .clicked()
+                {
+                    self.run_palette_command("theme");
+                }
+            });
+            ui.add_space(8.0);
+            ui.label(
+                RichText::new(format!("Last action: {}", self.last_action))
+                    .size(10.5)
+                    .color(tokens.muted_text),
+            );
+        });
     }
 }
