@@ -15,11 +15,13 @@ incorrect badge galley foreground, or the Arabic font installer replacing applic
 Private implementations now follow the public component responsibilities. The showcase has a small
 platform entry point, `app` owns its state/frame orchestration, `shell.rs` owns responsive chrome,
 `navigation.rs` owns section metadata, and each `app/demos/*.rs` owns one demo. Helpers and demo code
-stay in the example crate. The library has no router, command bus, persistence model, global app
+stay in the example crate. The library has no command bus, persistence model, global app
 state, window/docking controller or application lifecycle API. The 0.2.0 `app` module adds only
 presentation for those concerns: a responsive shell, a two-field settings value with a plain-text
-encoding, confirmation dialogs, and toast notifications. Applications still own routes, commands,
-and storage; the notes example shows one minimal wiring with `eframe` storage. Existing
+encoding, confirmation dialogs, and toast notifications. The 0.3.0 `router` module adds
+navigation (normalized paths, `:param` matching, back/forward history) without any of those
+concerns. Applications still own routes' meaning, commands, and storage; the notes example
+shows one minimal wiring with `eframe` storage. Existing
 `faseela_ui::buttons`, `forms`, `navigation`, `theme`, and `widgets` public paths are kept through
 their module re-exports.
 
@@ -32,6 +34,7 @@ their module re-exports.
 | `theme/{presets,tokens,color,fonts}.rs` | Built-in themes, semantic API, contrast/interpolation and additive embedded fonts. |
 | `layout/{geometry,resize,toolbar}.rs` | Stateless geometry/fitting and a delta-returning divider. |
 | `app/{settings,shell}.rs` | Application settings value with text encoding, and the responsive sidebar/mobile shell with theme/direction controls. |
+| `router.rs` | Normalized routes with `:param` matching and a back/forward history stack. No query strings, guards, or storage. |
 | `dialogs.rs` | Centered confirmation/message window returning a per-frame response; the caller owns visibility. |
 | `toasts.rs` | Capped toast queue with expiry, repaint scheduling, and dismissal. |
 | `prelude.rs` | Re-exports of the most commonly used types. |
@@ -70,7 +73,7 @@ misrepresented; see [Arabic support](arabic-support.md) for upstream feasibility
 
 Automated evidence in this checkout:
 
-- 128 library unit tests, 13 public-API interaction/accessibility/Unicode integration tests, 20
+- 136 library unit tests, 13 public-API interaction/accessibility/Unicode integration tests, 21
   rustdoc examples, 3 notes-example tests, and 14 showcase tests.
 - Automated interaction events cover pointer and keyboard behavior, AccessKit node state, popup
   selection/dismissal, clipboard text and IME commit in egui's test harness. This does not assert
@@ -115,6 +118,10 @@ the basic browser captures are uploaded as an artifact; run IDs are available fr
 branch is pushed.
 
 ## Changes and compatibility
+
+Version `0.3.0` adds the `router` module (`Route`, `Router`) and re-exports
+both from the `prelude`; all new APIs are additive and no existing public
+signature or module path changes.
 
 Version `0.2.0` adds the `app`, `dialogs`, `toasts`, and `prelude` modules; all
 new APIs are additive and no existing public signature or module path changes.

@@ -1,6 +1,7 @@
 use super::*;
 use eframe::egui::{Align2, CornerRadius, FontId, Id, Rect, RichText, Sense, Ui, pos2, vec2};
 use faseela_ui::{
+    buttons::{Button, ButtonVariant, ControlSize},
     navigation::{Breadcrumb, ButtonGroup, SegmentedControl},
     tabs::Tab,
     theme,
@@ -91,6 +92,77 @@ impl Showcase {
                     _ => "Details: keyboard focus and selected state are managed by the caller.",
                 })
                 .size(11.0)
+                .color(tokens.muted_text),
+            );
+        });
+
+        ui.add_space(12.0);
+        card(ui, |ui| {
+            SectionHeader::new("Router")
+                .caption("Push routes, go back and forward — the current route is real state.")
+                .show(ui);
+            ui.add_space(8.0);
+            ui.horizontal_wrapped(|ui| {
+                for (label, path) in [
+                    ("Home", "/"),
+                    ("Notes", "/notes"),
+                    ("Note 3", "/notes/3"),
+                    ("About", "/about"),
+                ] {
+                    if Button::new(label)
+                        .variant(ButtonVariant::Outline)
+                        .size(ControlSize::Small)
+                        .id(Id::unique("showcase-route").with(path))
+                        .show(ui)
+                        .clicked()
+                    {
+                        self.router.push(path);
+                        self.last_action = format!("Route pushed: {path}.");
+                    }
+                }
+            });
+            ui.add_space(8.0);
+            ui.horizontal(|ui| {
+                let can_back = self.router.can_go_back();
+                let can_forward = self.router.can_go_forward();
+                if Button::new("← Back")
+                    .variant(ButtonVariant::Secondary)
+                    .size(ControlSize::Small)
+                    .enabled(can_back)
+                    .id(Id::unique("showcase-route-back"))
+                    .show(ui)
+                    .clicked()
+                {
+                    self.router.back();
+                    self.last_action = format!("Went back to {}.", self.router.current().path());
+                }
+                if Button::new("Forward →")
+                    .variant(ButtonVariant::Secondary)
+                    .size(ControlSize::Small)
+                    .enabled(can_forward)
+                    .id(Id::unique("showcase-route-forward"))
+                    .show(ui)
+                    .clicked()
+                {
+                    self.router.forward();
+                    self.last_action = format!("Went forward to {}.", self.router.current().path());
+                }
+            });
+            ui.add_space(6.0);
+            let detail = match self.router.current().matches("/notes/:id") {
+                Some(captures) => format!("Open note: {}", captures["id"]),
+                None => match self.router.current().first_segment() {
+                    Some(section) => format!("Section: {section}"),
+                    None => "Section: home".to_owned(),
+                },
+            };
+            ui.label(
+                RichText::new(format!(
+                    "Current route: {} (depth {}) · {detail}",
+                    self.router.current().path(),
+                    self.router.depth()
+                ))
+                .size(10.5)
                 .color(tokens.muted_text),
             );
         });

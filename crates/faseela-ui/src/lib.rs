@@ -14,6 +14,7 @@ pub mod icons;
 pub mod layout;
 pub mod navigation;
 pub mod prelude;
+pub mod router;
 pub mod tabs;
 pub mod text;
 pub mod theme;

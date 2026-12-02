@@ -21,7 +21,7 @@ let mut shell = ShellState::default();
 
 // Inside `eframe::App::ui`:
 Shell::new("My notes", &sections)
-    .subtitle("faseela-ui 0.2")
+    .subtitle("faseela-ui 0.3")
     .show(ui, &mut shell, |ui, selected| {
         match selected {
             0 => { /* notes content */ }
@@ -56,6 +56,44 @@ Persist the encoded string wherever the application keeps its own settings
 values, so settings written by a newer version still load. `ThemePreset::next`
 cycles presets for a one-button theme switcher, and `index`/`from_index`
 convert between a preset and the stable integer stored in settings.
+
+## Routing
+
+A `Router` is a history stack over `Route`s. Push a route when the user
+opens something, go back when they dismiss it, and read the current route
+every frame to decide what to show.
+
+```rust
+use faseela_ui::router::{Route, Router};
+
+let mut router = Router::new("/");
+router.push("/notes/3");
+assert_eq!(router.current().path(), "/notes/3");
+assert!(router.back());
+assert_eq!(router.current().path(), "/");
+
+// Parameters live in the segments: `:id` captures "3".
+let captures = Route::new("/notes/3").matches("/notes/:id").unwrap();
+assert_eq!(captures["id"], "3");
+```
+
+- Routes are normalized on construction: `"notes/"`, `"//notes//"`, and
+  `"/notes"` are the same route; the root is `/`.
+- Pushing a route drops any forward history, the way a browser does after
+  navigating from a backed-up page. `back()` and `forward()` report whether
+  they moved; `can_go_back()` / `can_go_forward()` drive button state.
+- `replace()` swaps the current route without growing the history — use it
+  when a route stops pointing at anything real (a deleted note, a bad
+  deep link) and the list is the right fallback.
+- `Route::first_segment()` picks a shell section from the current route,
+  and `starts_with("/notes")` tests whether a route is inside a section.
+
+There is deliberately no query string, no route guard, and no deep linking
+to storage. The router owns navigation only; what a route means, and what
+state it needs, stays with the application. The notes example shows the
+pattern: the open note is the route `/notes/{index}`, the editor's back
+button is `router.back()`, and a route whose index no longer exists falls
+back to `/`.
 
 ## Confirming with a dialog
 
@@ -111,7 +149,7 @@ dismissed early. Tones are `Info`, `Success`, `Warning`, and `Error`.
 
 ## What the library still does not own
 
-There is deliberately no router, command bus, global app state, docking
+There is deliberately no command bus, global app state, docking
 model, or persistence layer. The shell is presentation: it does not know what
 a section means, and `AppSettings::encode` is a string, not a storage
 backend. Applications keep those decisions — the notes example shows one
