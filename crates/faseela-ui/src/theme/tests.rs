@@ -5,8 +5,13 @@ use egui::Color32;
 fn applies_faseela_palette() {
     let ctx = Context::default();
     apply_dark(&ctx);
+    let tokens = ThemePreset::FaseelaDark.tokens();
     let visuals = ctx.style_of(Theme::Dark).visuals.clone();
-    assert_eq!(visuals.panel_fill, palette::BACKGROUND);
+    // The brand colors stay stable, but the window itself is a desaturated
+    // navy base — lapis and gold are actions and selection, not fills.
+    assert_eq!(palette::BACKGROUND, Color32::from_rgb(0x0A, 0x12, 0x48));
+    assert_eq!(palette::PRIMARY, Color32::from_rgb(0xEB, 0xC1, 0x56));
+    assert_eq!(visuals.panel_fill, tokens.background);
     assert_eq!(visuals.selection.bg_fill, palette::PRIMARY);
     assert_eq!(
         visuals.widgets.active.fg_stroke.color,
@@ -20,11 +25,11 @@ fn light_preset_uses_light_visuals_and_background() {
     let ctx = Context::default();
     apply_preset(&ctx, ThemePreset::Light);
     let visuals = ctx.style_of(Theme::Light).visuals.clone();
-    assert_eq!(visuals.panel_fill, Color32::from_rgb(0xF4, 0xEB, 0xD3));
+    assert_eq!(visuals.panel_fill, Color32::from_rgb(0xFA, 0xF8, 0xF1));
     assert_eq!(visuals.widgets.noninteractive.bg_fill, Color32::WHITE);
     assert_eq!(
         visuals.widgets.inactive.fg_stroke.color,
-        Color32::from_rgb(0x0F, 0x19, 0x6C)
+        Color32::from_rgb(0x14, 0x1A, 0x33)
     );
     assert_eq!(
         visuals.widgets.hovered.bg_fill,

@@ -159,6 +159,17 @@ branch is pushed.
 
 ## Changes and compatibility
 
+Version `0.11.0` reworks all four theme presets: every preset now builds on
+a desaturated near-neutral base tinted with its hue, with the brand colors
+(lapis, gold, cream) kept for actions, selection, and focus instead of
+full-surface fills. `FaseelaDark` moves from a saturated lapis window to a
+near-black navy base with cool-white text; `Light` moves from a saturated
+cream page to a barely warm off-white with white surfaces. The `palette`
+brand constants are unchanged, and all presets still pass the crate's WCAG
+AA contrast tests. The showcase footer now shows the real crate version
+instead of a hardcoded `0.1`, and `FASEELA_THEME` (preset index or name)
+selects its starting theme for previews. No breaking change.
+
 Version `0.10.0` adds the `menus` module (`MenuBar`, `Menu`,
 `MenuEntry`, `MenuItem`) and re-exports it from the `prelude`; the notes
 example renders a File / View / Help bar in a top panel (File: New,

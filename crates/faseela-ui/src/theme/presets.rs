@@ -6,9 +6,11 @@ use egui::Color32;
 ///
 /// Lapis blue and gold from the Faseela brand kit (`BRAND.md` in the distro):
 /// lapis `#0F196C`, lapis deep `#0A1248`, cream `#F4EBD3`, gold `#EBC156`.
-/// The dark preset builds on lapis deep with gold actions; the light preset
-/// builds on cream with lapis actions. The old green palette lives on in the
-/// `Forest` preset for applications that preferred it.
+/// These constants are the brand identity and stay stable; the presets below
+/// use them as accents and actions, not as full-surface fills. Every preset
+/// builds on a desaturated near-neutral base tinted with its hue, so the
+/// brand colors stay visible where they matter (selected rows, primary
+/// actions, focus) instead of flooding the whole window.
 pub mod palette {
     use egui::Color32;
 
@@ -86,21 +88,25 @@ impl ThemePreset {
     pub const fn tokens(self) -> ThemeTokens {
         match self {
             Self::FaseelaDark => ThemeTokens {
-                background: Color32::from_rgb(0x0A, 0x12, 0x48),
-                surface: Color32::from_rgb(0x0F, 0x19, 0x6C),
-                elevated_surface: Color32::from_rgb(0x1A, 0x23, 0x7E),
+                // Near-black navy with a lapis tint. The brand lapis and gold
+                // appear as actions and selection, not as the window itself:
+                // a saturated lapis background makes every surface the same
+                // flat blue and cream text vibrates against it.
+                background: Color32::from_rgb(0x0C, 0x10, 0x1F),
+                surface: Color32::from_rgb(0x13, 0x18, 0x29),
+                elevated_surface: Color32::from_rgb(0x1C, 0x23, 0x38),
                 primary: palette::PRIMARY,
                 secondary: palette::PRIMARY_LIGHT,
                 accent: palette::ACCENT,
-                text: Color32::from_rgb(0xF4, 0xEB, 0xD3),
-                muted_text: Color32::from_rgb(0xC9, 0xBF, 0xA5),
-                border: Color32::from_rgb(0x2A, 0x35, 0x7F),
-                control_border: Color32::from_rgb(0x8A, 0x96, 0xD8),
+                text: Color32::from_rgb(0xED, 0xF0, 0xF8),
+                muted_text: Color32::from_rgb(0xA2, 0xAB, 0xC9),
+                border: Color32::from_rgb(0x26, 0x2D, 0x47),
+                control_border: Color32::from_rgb(0x6B, 0x75, 0x99),
                 selection: palette::PRIMARY,
-                hover: Color32::from_rgb(0x1E, 0x2A, 0x8F),
+                hover: Color32::from_rgb(0x1F, 0x27, 0x42),
                 active: palette::PRIMARY,
-                disabled: Color32::from_rgb(0x23, 0x2C, 0x6E),
-                disabled_text: Color32::from_rgb(0x9A, 0xA3, 0xD8),
+                disabled: Color32::from_rgb(0x1A, 0x20, 0x36),
+                disabled_text: Color32::from_rgb(0x6E, 0x76, 0x94),
                 focus: palette::PRIMARY_LIGHT,
                 error: Color32::from_rgb(0xFF, 0x8A, 0x97),
                 warning: palette::ACCENT,
@@ -114,20 +120,20 @@ impl ThemePreset {
                 on_error: Color32::from_rgb(0x26, 0x09, 0x0C),
             },
             Self::Midnight => ThemeTokens {
-                background: Color32::from_rgb(0x10, 0x14, 0x26),
-                surface: Color32::from_rgb(0x19, 0x20, 0x38),
-                elevated_surface: Color32::from_rgb(0x25, 0x2E, 0x4A),
+                background: Color32::from_rgb(0x0E, 0x12, 0x1F),
+                surface: Color32::from_rgb(0x16, 0x1B, 0x2C),
+                elevated_surface: Color32::from_rgb(0x20, 0x26, 0x37),
                 primary: Color32::from_rgb(0x68, 0x75, 0xD9),
                 secondary: Color32::from_rgb(0xC0, 0xC7, 0xFF),
                 accent: Color32::from_rgb(0xE7, 0xB9, 0x6A),
                 text: Color32::from_rgb(0xEA, 0xED, 0xFF),
                 muted_text: Color32::from_rgb(0xA9, 0xB2, 0xD0),
-                border: Color32::from_rgb(0x3A, 0x45, 0x67),
-                control_border: Color32::from_rgb(0x74, 0x80, 0xA8),
+                border: Color32::from_rgb(0x33, 0x3A, 0x52),
+                control_border: Color32::from_rgb(0x74, 0x7F, 0xA8),
                 selection: Color32::from_rgb(0x68, 0x75, 0xD9),
-                hover: Color32::from_rgb(0x31, 0x3C, 0x5A),
+                hover: Color32::from_rgb(0x2A, 0x30, 0x49),
                 active: Color32::from_rgb(0x68, 0x75, 0xD9),
-                disabled: Color32::from_rgb(0x2E, 0x36, 0x52),
+                disabled: Color32::from_rgb(0x2A, 0x30, 0x49),
                 disabled_text: Color32::from_rgb(0x8E, 0x98, 0xB8),
                 focus: Color32::from_rgb(0xC0, 0xC7, 0xFF),
                 error: Color32::from_rgb(0xFF, 0x8A, 0x97),
@@ -141,21 +147,23 @@ impl ThemePreset {
                 on_error: Color32::from_rgb(0x26, 0x09, 0x0C),
             },
             Self::Forest => ThemeTokens {
-                background: Color32::from_rgb(0x10, 0x24, 0x1C),
-                surface: Color32::from_rgb(0x18, 0x32, 0x26),
-                elevated_surface: Color32::from_rgb(0x24, 0x43, 0x31),
+                // Same rule as the dark preset: a desaturated green-black
+                // base, with the green kept for actions and selection.
+                background: Color32::from_rgb(0x0C, 0x18, 0x11),
+                surface: Color32::from_rgb(0x12, 0x20, 0x19),
+                elevated_surface: Color32::from_rgb(0x1B, 0x2F, 0x23),
                 // Slightly lifted from #3D8B62 so indicators reach 3:1 on elevated surfaces.
                 primary: Color32::from_rgb(0x46, 0x99, 0x6C),
                 secondary: Color32::from_rgb(0xB6, 0xE3, 0xC3),
                 accent: Color32::from_rgb(0xE6, 0xC4, 0x6A),
-                text: Color32::from_rgb(0xE6, 0xF2, 0xE9),
-                muted_text: Color32::from_rgb(0xAF, 0xC8, 0xB7),
-                border: Color32::from_rgb(0x35, 0x5A, 0x43),
+                text: Color32::from_rgb(0xE9, 0xF2, 0xEB),
+                muted_text: Color32::from_rgb(0xAE, 0xC9, 0xB6),
+                border: Color32::from_rgb(0x2A, 0x42, 0x34),
                 control_border: Color32::from_rgb(0x6E, 0x9A, 0x7E),
                 selection: Color32::from_rgb(0x46, 0x99, 0x6C),
-                hover: Color32::from_rgb(0x2D, 0x50, 0x39),
+                hover: Color32::from_rgb(0x24, 0x3D, 0x2D),
                 active: Color32::from_rgb(0x46, 0x99, 0x6C),
-                disabled: Color32::from_rgb(0x2E, 0x4C, 0x39),
+                disabled: Color32::from_rgb(0x22, 0x38, 0x2A),
                 disabled_text: Color32::from_rgb(0x91, 0xAC, 0x9B),
                 focus: Color32::from_rgb(0xB6, 0xE3, 0xC3),
                 error: Color32::from_rgb(0xF3, 0x8B, 0x8B),
@@ -169,20 +177,23 @@ impl ThemePreset {
                 on_error: Color32::from_rgb(0x26, 0x09, 0x0C),
             },
             Self::Light => ThemeTokens {
-                background: Color32::from_rgb(0xF4, 0xEB, 0xD3),
+                // Barely warm off-white, not a saturated cream page: the
+                // cream survives as a whisper (elevated surfaces, selected
+                // text on lapis) instead of dyeing the whole window beige.
+                background: Color32::from_rgb(0xFA, 0xF8, 0xF1),
                 surface: Color32::from_rgb(0xFF, 0xFF, 0xFF),
-                elevated_surface: Color32::from_rgb(0xF2, 0xEB, 0xD8),
+                elevated_surface: Color32::from_rgb(0xF0, 0xEB, 0xDD),
                 primary: Color32::from_rgb(0x0F, 0x19, 0x6C),
                 // Gold deep, kept dark enough for 4.5:1 secondary text on cream.
                 secondary: Color32::from_rgb(0x8F, 0x5C, 0x00),
                 // Darkened from #EBC156 so dark ink text reaches 4.5:1 on the fill.
                 accent: Color32::from_rgb(0xD9, 0xA2, 0x1B),
-                text: Color32::from_rgb(0x0F, 0x19, 0x6C),
+                text: Color32::from_rgb(0x14, 0x1A, 0x33),
                 muted_text: Color32::from_rgb(0x4C, 0x4E, 0x6E),
-                border: Color32::from_rgb(0xD8, 0xCF, 0xB4),
+                border: Color32::from_rgb(0xDD, 0xD5, 0xC2),
                 control_border: Color32::from_rgb(0x6B, 0x6F, 0x8A),
                 selection: Color32::from_rgb(0x0F, 0x19, 0x6C),
-                hover: Color32::from_rgb(0xE9, 0xE0, 0xC6),
+                hover: Color32::from_rgb(0xED, 0xE7, 0xD6),
                 active: Color32::from_rgb(0x0F, 0x19, 0x6C),
                 disabled: Color32::from_rgb(0xE7, 0xE1, 0xCC),
                 disabled_text: Color32::from_rgb(0x6B, 0x6A, 0x5E),

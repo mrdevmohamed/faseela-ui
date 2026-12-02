@@ -90,7 +90,21 @@ impl Default for Showcase {
         Self {
             rtl: false,
             selected_section: 0,
-            selected_theme: ThemePreset::FaseelaDark,
+            selected_theme: std::env::var("FASEELA_THEME")
+                .ok()
+                .and_then(|value| {
+                    value
+                        .parse::<usize>()
+                        .ok()
+                        .map(ThemePreset::from_index)
+                        .or_else(|| match value.to_lowercase().as_str() {
+                            "midnight" => Some(ThemePreset::Midnight),
+                            "forest" => Some(ThemePreset::Forest),
+                            "light" => Some(ThemePreset::Light),
+                            _ => None,
+                        })
+                })
+                .unwrap_or(ThemePreset::FaseelaDark),
             applied_theme: None,
             mobile_nav_open: false,
             scroll_to_top: false,

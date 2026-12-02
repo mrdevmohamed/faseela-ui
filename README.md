@@ -6,8 +6,9 @@ and persistence.
 
 - **Stack:** Rust 2024, MSRV 1.95, egui/eframe 0.37, native and WebAssembly.
 - **Themes:** four presets backed by one semantic token set, including explicit `on_*` foreground
-  tokens and measured WCAG contrast. The default `FaseelaDark` preset is the Faseela brand:
-  lapis `#0F196C` with gold `#EBC156` actions on cream `#F4EBD3` text.
+  tokens and measured WCAG contrast. The default `FaseelaDark` preset keeps the Faseela brand —
+  lapis `#0F196C` and gold `#EBC156` — for actions and selection, on a desaturated near-black
+  navy base, so the brand colors read as accents instead of flooding the window.
 - **Components:** buttons, form controls, navigation, layout, feedback, and status widgets.
 - **Application frame:** a responsive shell with sidebar navigation, theme/direction settings,
   dialogs, and toast notifications, so a GUI application starts from a frame instead of a
@@ -179,7 +180,10 @@ disabled item stays visible and named in both the bar and the overflow menu.
 ## Themes and contrast
 
 The four presets are `FaseelaDark` (default), `Midnight`, `Forest`, and `Light`. `ThemePreset::ALL`,
-`from_index`, and `label` provide stable selection data. `ThemeTokens` contains colors for surfaces,
+`from_index`, and `label` provide stable selection data. Every preset builds on a desaturated
+near-neutral base tinted with its hue; the brand colors (lapis `#0F196C`, gold `#EBC156`, cream
+`#F4EBD3`) appear as actions, selection, and focus — not as full-surface fills — so surfaces keep
+a visible hierarchy and text stays calm. `ThemeTokens` contains colors for surfaces,
 text, borders, interaction states, status, disabled content, and explicit foregrounds
 (`on_primary`, `on_secondary`, `on_accent`, `on_success`, `on_warning`, `on_error`).
 
