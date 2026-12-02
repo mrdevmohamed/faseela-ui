@@ -11,6 +11,7 @@ pub mod commands;
 pub mod context;
 pub mod dialogs;
 pub mod direction;
+pub mod dock;
 pub mod extensions;
 pub mod forms;
 pub mod icons;

@@ -16,7 +16,7 @@ Private implementations now follow the public component responsibilities. The sh
 platform entry point, `app` owns its state/frame orchestration, `shell.rs` owns responsive chrome,
 `navigation.rs` owns section metadata, and each `app/demos/*.rs` owns one demo. Helpers and demo code
 stay in the example crate. The library has no global app state,
-window/docking controller or application lifecycle API. The 0.2.0 `app` module adds only
+window controller or application lifecycle API. The 0.2.0 `app` module adds only
 presentation for those concerns: a responsive shell, a two-field settings value with a plain-text
 encoding, confirmation dialogs, and toast notifications. The 0.3.0 `router` module adds
 navigation (normalized paths, `:param` matching, back/forward history) without any of those
@@ -26,7 +26,10 @@ key/value store with a plain-text encoding, one borrowed context handle over
 the shared pieces, and an extension registry (sidebar sections, command
 handling, rendering, lifecycle). The 0.5.0 `state` module adds app-wide
 shared state (one typed value per type, with a version counter), and the
-context handle now also carries it. Applications still own routes' meaning,
+context handle now also carries it. The 0.6.0 `dock` module adds dockable
+panels (a split tree of tabbed leaves, draggable dividers, and a one-string
+layout encoding); the notes example keeps its list/editor split in a dock
+and restores it from the store. Applications still own routes' meaning,
 command types, and where the store's encoding is persisted; the notes example
 shows one minimal wiring with `eframe` storage, including a Statistics
 extension that reads its numbers from the shared state. Existing
@@ -45,6 +48,7 @@ their module re-exports.
 | `router.rs` | Normalized routes with `:param` matching and a back/forward history stack. No query strings, guards, or storage. |
 | `commands.rs` | FIFO queue of the application's commands; view code dispatches, the application drains once per frame. |
 | `store.rs` | Typed key/value storage with a deterministic plain-text encoding for persistence and extension sharing. |
+| `dock.rs` | Dockable panels: a split tree of tabbed leaves with split/close/move/select, draggable dividers, and a one-string layout encoding. |
 | `state.rs` | App-wide shared state: one typed value per type, with a version counter for change detection. |
 | `context.rs` | One borrowed handle over router, command bus, toasts, store, and state, handed to extensions. |
 | `extensions.rs` | Extension trait (sections, lifecycle, command handling, rendering) and the registry that aggregates them. |
@@ -86,7 +90,7 @@ misrepresented; see [Arabic support](arabic-support.md) for upstream feasibility
 
 Automated evidence in this checkout:
 
-- 155 library unit tests, 13 public-API interaction/accessibility/Unicode integration tests, 26
+- 163 library unit tests, 13 public-API interaction/accessibility/Unicode integration tests, 27
   rustdoc examples, 3 notes-example tests, and 14 showcase tests.
 - Automated interaction events cover pointer and keyboard behavior, AccessKit node state, popup
   selection/dismissal, clipboard text and IME commit in egui's test harness. This does not assert
@@ -131,6 +135,11 @@ the basic browser captures are uploaded as an artifact; run IDs are available fr
 branch is pushed.
 
 ## Changes and compatibility
+
+Version `0.6.0` adds the `dock` module (`DockState`, `DockSide`) and
+re-exports them from the `prelude`; the notes example keeps its list/editor
+split in a dock (persisted under the `dock` store key) and the showcase
+gains a docking card. No breaking change.
 
 Version `0.5.0` adds the `state` module (`AppState`) and re-exports it from
 the `prelude`; the notes example keeps its statistics in the state and its

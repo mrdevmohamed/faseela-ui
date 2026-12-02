@@ -4,7 +4,8 @@ The library owns presentation; the application owns routes, commands, form
 values, selection, and persistence. This guide shows the frame that connects
 the two: `app::Shell`, `app::AppSettings`, `router::Router`,
 `commands::CommandBus`, `store::Store`, `state::AppState`,
-`context::AppContext`, `extensions::ExtensionRegistry`, `dialogs::Dialog`,
+`dock::DockState`, `context::AppContext`,
+`extensions::ExtensionRegistry`, `dialogs::Dialog`,
 and `toasts::Toasts`. The complete working example is `examples/notes`.
 
 ## The shell
@@ -23,7 +24,7 @@ let mut shell = ShellState::default();
 
 // Inside `eframe::App::ui`:
 Shell::new("My notes", &sections)
-    .subtitle("faseela-ui 0.4")
+    .subtitle("faseela-ui 0.6")
     .show(ui, &mut shell, |ui, selected| {
         match selected {
             0 => { /* notes content */ }
@@ -159,9 +160,8 @@ assert_eq!(restored, store);
   data and restores it with `decode()`. `decode` skips malformed lines, so
   older or hand-edited data still loads.
 - The notes example keeps one store for everything: the notes blob under
-  `notes`, the theme/direction settings under `settings`, and the numbers
-  its Statistics extension shows under `stats.*`. One `encode()` call
-  persists the whole lot.
+  `notes`, the theme/direction settings under `settings`, and the dock
+  layout under `dock`. One `encode()` call persists the whole lot.
 - Extensions read and write the same store, so it is also how the
   application and its extensions share data.
 
@@ -199,6 +199,46 @@ assert!(state.changed_since(0));
   an app-state card with a shared counter and the live version number.
 - It complements the `Store`: the store is persisted string data, the
   state is live typed values.
+
+## Docking
+
+A `DockState` is the layout of an application's panels: a split tree whose
+leaves hold tabbed panels. Splits divide a leaf into two children along an
+axis at a ratio; closing a panel prunes splits left with an empty leaf.
+
+```rust
+use faseela_ui::{dock::{DockSide, DockState}, layout::SplitAxis};
+
+let mut dock = DockState::new("editor");
+dock.split("editor", "terminal", SplitAxis::Vertical, 0.7, DockSide::Second);
+assert_eq!(dock.panels(), vec!["editor", "terminal"]);
+
+// Every frame, in the section that owns the dock:
+dock.show(ui, |ui, panel| match panel {
+    "editor" => { /* editor content */ }
+    "terminal" => { /* terminal content */ }
+    _ => {}
+});
+```
+
+- `split` adds a panel beside an existing one (`DockSide::First` /
+  `DockSide::Second`, ratio clamped to 0.05–0.95); `close` removes one;
+  `move_to` groups a panel into another leaf as a new tab; `select`
+  switches the active tab of a leaf. Splits and moves are explicit calls —
+  there is no drag-to-dock and no floating windows.
+- `show` renders the whole dock in the available space: leaves with more
+  than one panel draw a tab strip, splits draw a draggable divider (the
+  library's resize handle, keyboard-accessible). The render closure is
+  called with the selected panel of each leaf.
+- `encode()` / `decode()` persist the layout as one deterministic string —
+  keep it in the store under a `dock` key, as the notes example does for
+  its list/editor split. Malformed input decodes to an empty dock, so a
+  bad saved layout falls back to the application's default.
+- Panel ids are application-chosen strings. They must be non-empty and
+  must not contain `(`, `)`, `,`, or `:` — those characters structure the
+  encoded layout, and methods given an invalid id report `false` and do
+  nothing. The showcase's layout section has a docking card with split,
+  close, and reset buttons and the live layout string.
 
 ## Extensions
 
@@ -243,8 +283,8 @@ registry.register(Hello);
   contract: an extension is a trait implementation plus a registration,
   nothing else to wire.
 - The notes example ships a `StatsExtension`: a Statistics section that
-  reads note/word/character counts from the store, which the application
-  keeps up to date. Register before `load_all` so the extension receives
+  reads note/word/character counts from the shared state, which the
+  application keeps up to date. Register before `load_all` so the extension receives
   `on_load`.
 
 ## Confirming with a dialog
@@ -301,8 +341,8 @@ dismissed early. Tones are `Info`, `Success`, `Warning`, and `Error`.
 
 ## What the library still does not own
 
-There is deliberately no docking model or application lifecycle API. The
-shell is presentation: it does not know what a section means, and
+There is deliberately no application lifecycle API. The shell is
+presentation: it does not know what a section means, and
 `AppSettings::encode` is a string, not a storage backend. Applications keep
 those decisions — the notes example shows one minimal way to wire them with
 `eframe` storage.

@@ -5,7 +5,7 @@ mod arabic;
 mod controls;
 mod feedback;
 mod foundations;
-mod layout;
+pub(crate) mod layout;
 mod navigation;
 
 use super::{DemoCommand, DemoCounter, Showcase, helpers::*, navigation::SECTIONS};

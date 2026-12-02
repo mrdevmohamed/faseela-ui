@@ -9,6 +9,7 @@ pub use crate::{
     context::AppContext,
     dialogs::{Dialog, DialogResponse},
     direction::Direction,
+    dock::{DockSide, DockState},
     extensions::{Extension, ExtensionRegistry},
     forms::{Checkbox, RadioGroup, SearchField, Select, Switch, TextField},
     navigation::{Breadcrumb, ButtonGroup, SegmentedControl},

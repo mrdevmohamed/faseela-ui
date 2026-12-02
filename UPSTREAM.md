@@ -89,6 +89,11 @@ application behavior into the reusable library.
   one borrowed context handle over the shared pieces, and an extension
   registry — using only the standard library (plus egui's `Ui` for extension
   rendering); they copy no upstream source.
+- `crates/faseela-ui/src/dock.rs` is Faseela-owned and dependency-free for
+  its layout model (a split tree with a recursive-descent codec, using only
+  the standard library); its rendering uses the library's own `layout`
+  split/resize primitives, `tabs::Tab`, and theme tokens. It copies no
+  upstream source.
 - `crates/faseela-ui/src/state.rs` is Faseela-owned and dependency-free. It
   adds app-wide shared state (one typed value per type, with a version
   counter) using only the standard library; it copies no upstream source.
