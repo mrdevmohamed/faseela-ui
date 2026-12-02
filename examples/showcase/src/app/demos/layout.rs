@@ -1,6 +1,10 @@
 use super::*;
-use eframe::egui::{Align2, CornerRadius, FontId, Id, RichText, Sense, Ui, vec2};
+use eframe::egui::{
+    Align, Align2, CornerRadius, FontId, Id, Layout, RichText, Sense, Ui, UiBuilder, vec2,
+};
 use faseela_ui::{
+    buttons::Button,
+    dock::{DockSide, DockState},
     layout::{ResizeHandle, ResizeHandleStyle, SplitAxis, SplitSize, split_rect},
     navigation::ButtonGroup,
     theme,
@@ -11,6 +15,27 @@ const TOOLBAR_COMMANDS: [&str; 9] = [
     "New", "Open", "Save", "Run", "Build", "Test", "Debug", "Deploy", "Publish",
 ];
 const DISABLED_TOOLBAR_COMMAND: usize = 7;
+
+/// The demo dock: files on the left, preview on the upper right, terminal
+/// below it. Shared with the showcase default state and the reset button.
+pub(crate) fn demo_dock() -> DockState {
+    let mut dock = DockState::new("preview");
+    dock.split(
+        "preview",
+        "files",
+        SplitAxis::Horizontal,
+        0.3,
+        DockSide::First,
+    );
+    dock.split(
+        "preview",
+        "terminal",
+        SplitAxis::Vertical,
+        0.65,
+        DockSide::Second,
+    );
+    dock
+}
 
 impl Showcase {
     pub(super) fn layout(&mut self, ui: &mut Ui) {
@@ -30,6 +55,79 @@ impl Showcase {
             }
             ui.add_space(8.0);
             self.split_preview(ui);
+        });
+
+        ui.add_space(12.0);
+        card(ui, |ui| {
+            SectionHeader::new("Docking")
+                .caption("A split tree of tabbed panels. Drag the dividers, split and close panels, and watch the layout string.")
+                .show(ui);
+            ui.add_space(8.0);
+            ui.horizontal_wrapped(|ui| {
+                if Button::new("Add output")
+                    .enabled(!self.dock.contains("output"))
+                    .id(Id::unique("showcase-dock-add"))
+                    .show(ui)
+                    .clicked()
+                {
+                    self.dock.split(
+                        "terminal",
+                        "output",
+                        SplitAxis::Horizontal,
+                        0.5,
+                        DockSide::Second,
+                    );
+                }
+                if Button::new("Close terminal")
+                    .enabled(self.dock.contains("terminal"))
+                    .id(Id::unique("showcase-dock-close"))
+                    .show(ui)
+                    .clicked()
+                {
+                    self.dock.close("terminal");
+                }
+                if Button::new("Reset dock")
+                    .id(Id::unique("showcase-dock-reset"))
+                    .show(ui)
+                    .clicked()
+                {
+                    self.dock = demo_dock();
+                }
+            });
+            ui.add_space(8.0);
+            let width = ui.available_width().max(1.0);
+            let (area, _) = ui.allocate_exact_size(vec2(width, 180.0), Sense::hover());
+            ui.scope_builder(
+                UiBuilder::new()
+                    .max_rect(area)
+                    .layout(Layout::top_down(Align::LEFT)),
+                |ui| {
+                    let tokens = theme::active_tokens(ui.ctx());
+                    self.dock.show(ui, |ui, panel| {
+                        let rect = ui.available_rect_before_wrap();
+                        let (fill, fore, label) = match panel {
+                            "files" => (tokens.elevated_surface, tokens.text, "Files"),
+                            "terminal" => (tokens.surface, tokens.text, "Terminal"),
+                            "output" => (tokens.surface, tokens.text, "Output"),
+                            _ => (tokens.primary, tokens.on_primary, "Preview"),
+                        };
+                        ui.painter().rect_filled(rect, CornerRadius::same(8), fill);
+                        ui.painter().text(
+                            rect.center(),
+                            Align2::CENTER_CENTER,
+                            label,
+                            FontId::proportional(12.0),
+                            fore,
+                        );
+                    });
+                },
+            );
+            ui.add_space(6.0);
+            ui.label(
+                RichText::new(format!("Layout: {}", self.dock.encode()))
+                    .size(10.5)
+                    .color(tokens.muted_text),
+            );
         });
 
         ui.add_space(12.0);

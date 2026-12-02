@@ -6,7 +6,8 @@
 //! [`Toasts`] feedback, [`Router`] navigation between the note list and the
 //! open note, a [`CommandBus`] so view code dispatches commands instead of
 //! mutating state, a [`Store`] holding notes and settings, an [`AppState`]
-//! holding the live statistics the [`StatsExtension`] shows, and an
+//! holding the live statistics the [`StatsExtension`] shows, a [`DockState`]
+//! splitting the note list and the editor into resizable panels, and an
 //! [`ExtensionRegistry`] the application loads that extension into. Notes are
 //! stored with a hand-rolled tab-separated encoding (see
 //! [`encode_notes`]/[`decode_notes`]); there is no database and no new
@@ -19,6 +20,7 @@ use faseela_ui::{
     context::AppContext,
     dialogs::Dialog,
     direction,
+    dock::{DockSide, DockState},
     extensions::{Extension, ExtensionRegistry},
     forms::{SearchField, TextField},
     router::Router,
@@ -78,6 +80,7 @@ pub struct NotesApp {
     commands: CommandBus<NoteCommand>,
     store: Store,
     state: AppState,
+    dock: DockState,
     extensions: ExtensionRegistry<NoteCommand>,
     notes: Vec<Note>,
     editor: Editor,
@@ -151,6 +154,19 @@ fn update_stats(state: &mut AppState, notes: &[Note]) {
     });
 }
 
+/// The default dock: the note list on the left, the editor on the right.
+fn default_dock() -> DockState {
+    let mut dock = DockState::new("list");
+    dock.split(
+        "list",
+        "editor",
+        faseela_ui::layout::SplitAxis::Horizontal,
+        0.35,
+        DockSide::Second,
+    );
+    dock
+}
+
 impl Default for NotesApp {
     fn default() -> Self {
         let notes = vec![
@@ -193,6 +209,7 @@ impl Default for NotesApp {
             commands,
             store,
             state,
+            dock: default_dock(),
             extensions,
             notes,
             editor,
@@ -207,12 +224,18 @@ impl Default for NotesApp {
 impl NotesApp {
     /// Load saved state from `eframe` storage, falling back to the starter
     /// notes when nothing was saved yet. The store holds the notes blob
-    /// under `notes` and the theme/direction settings under `settings`.
+    /// under `notes`, the theme/direction settings under `settings`, and
+    /// the dock layout under `dock`.
     pub fn load(storage: Option<&dyn eframe::Storage>) -> Self {
         let mut store = storage
             .and_then(|storage| storage.get_string(STORAGE_KEY))
             .map(|saved| Store::decode(&saved))
             .unwrap_or_default();
+        let dock = store
+            .get("dock")
+            .map(DockState::decode)
+            .filter(|dock| dock.contains("list") && dock.contains("editor"))
+            .unwrap_or_else(default_dock);
         let notes = store
             .get("notes")
             .map(decode_notes)
@@ -250,6 +273,7 @@ impl NotesApp {
             commands,
             store,
             state,
+            dock,
             extensions,
             notes,
             editor: Editor::default(),
@@ -274,12 +298,18 @@ impl NotesApp {
 
 impl eframe::App for NotesApp {
     fn ui(&mut self, ui: &mut Ui, frame: &mut eframe::Frame) {
-        // Persist the whole store as one string when notes changed or when
-        // the shell settings (theme/direction) changed.
+        // Persist the whole store as one string when notes changed, when
+        // the shell settings (theme/direction) changed, or when the dock
+        // layout changed (for example after dragging a divider).
         let settings_encoded = self.shell.settings.encode();
-        if self.dirty || self.store.get("settings") != Some(settings_encoded.as_str()) {
+        let dock_encoded = self.dock.encode();
+        if self.dirty
+            || self.store.get("settings") != Some(settings_encoded.as_str())
+            || self.store.get("dock") != Some(dock_encoded.as_str())
+        {
             self.store.set("notes", encode_notes(&self.notes));
             self.store.set("settings", settings_encoded);
+            self.store.set("dock", dock_encoded);
             update_stats(&mut self.state, &self.notes);
             if let Some(storage) = frame.storage_mut() {
                 storage.set_string(STORAGE_KEY, self.store.encode());
@@ -294,6 +324,7 @@ impl eframe::App for NotesApp {
             commands,
             store,
             state,
+            dock,
             extensions,
             notes,
             editor,
@@ -303,13 +334,14 @@ impl eframe::App for NotesApp {
             toasts,
         } = self;
         Shell::new("Faseela Notes", &sections)
-            .subtitle("faseela-ui 0.5")
+            .subtitle("faseela-ui 0.6")
             .show(ui, shell, |ui, selected| match selected {
                 0 => notes_section(
                     ui,
                     NotesView {
                         router: &mut *router,
                         commands: &mut *commands,
+                        dock: &mut *dock,
                         notes: &mut *notes,
                         editor: &mut *editor,
                         search: &mut *search,
@@ -418,16 +450,18 @@ impl eframe::App for NotesApp {
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
         self.store.set("notes", encode_notes(&self.notes));
         self.store.set("settings", self.shell.settings.encode());
+        self.store.set("dock", self.dock.encode());
         update_stats(&mut self.state, &self.notes);
         storage.set_string(STORAGE_KEY, self.store.encode());
     }
 }
 
 /// The mutable view state `notes_section` needs, grouped so the section
-/// function takes one state argument instead of seven.
+/// function takes one state argument instead of eight.
 struct NotesView<'a> {
     router: &'a mut Router,
     commands: &'a mut CommandBus<NoteCommand>,
+    dock: &'a mut DockState,
     notes: &'a mut Vec<Note>,
     editor: &'a mut Editor,
     search: &'a mut String,
@@ -437,6 +471,7 @@ fn notes_section(ui: &mut Ui, view: NotesView<'_>) {
     let NotesView {
         router,
         commands,
+        dock,
         notes,
         editor,
         search,
@@ -499,91 +534,96 @@ fn notes_section(ui: &mut Ui, view: NotesView<'_>) {
         return;
     }
 
-    ui.columns(2, |columns| {
-        let [list, editor_ui] = columns else { return };
-        egui::ScrollArea::vertical()
-            .id_salt("notes-list")
-            .auto_shrink([false, false])
-            .show(list, |ui| {
-                for index in &visible {
-                    let index = *index;
-                    let Some(note) = notes.get(index) else {
-                        continue;
-                    };
-                    let selected = editor.selected == Some(index);
-                    if Button::new(if note.title.is_empty() {
-                        "Untitled note"
-                    } else {
-                        &note.title
-                    })
-                    .variant(if selected {
-                        ButtonVariant::Primary
-                    } else {
-                        ButtonVariant::Ghost
-                    })
-                    .selected(selected)
-                    .size(ControlSize::Small)
-                    .full_width()
-                    .id(Id::unique("notes-item").with(index))
-                    .show(ui)
-                    .clicked()
-                    {
-                        commands.dispatch(NoteCommand::Open(index));
+    // The list and the editor are dock panels: the divider between them
+    // drags, and the layout persists in the store.
+    dock.show(ui, |ui, panel| match panel {
+        "list" => {
+            egui::ScrollArea::vertical()
+                .id_salt("notes-list")
+                .auto_shrink([false, false])
+                .show(ui, |ui| {
+                    for index in &visible {
+                        let index = *index;
+                        let Some(note) = notes.get(index) else {
+                            continue;
+                        };
+                        let selected = editor.selected == Some(index);
+                        if Button::new(if note.title.is_empty() {
+                            "Untitled note"
+                        } else {
+                            &note.title
+                        })
+                        .variant(if selected {
+                            ButtonVariant::Primary
+                        } else {
+                            ButtonVariant::Ghost
+                        })
+                        .selected(selected)
+                        .size(ControlSize::Small)
+                        .full_width()
+                        .id(Id::unique("notes-item").with(index))
+                        .show(ui)
+                        .clicked()
+                        {
+                            commands.dispatch(NoteCommand::Open(index));
+                        }
+                        ui.add_space(2.0);
                     }
-                    ui.add_space(2.0);
-                }
-            });
-
-        if editor.selected.is_none() {
-            EmptyState::new("Select a note")
-                .description("Pick a note from the list to read or edit it.")
-                .show(editor_ui);
-            return;
+                });
         }
-        Card::new().show(editor_ui, |ui| {
-            if Button::new("← All notes")
-                .variant(ButtonVariant::Ghost)
-                .size(ControlSize::Small)
-                .id(Id::unique("notes-back"))
-                .show(ui)
-                .clicked()
-            {
-                commands.dispatch(NoteCommand::Back);
+        "editor" => {
+            if editor.selected.is_none() {
+                EmptyState::new("Select a note")
+                    .description("Pick a note from the list to read or edit it.")
+                    .show(ui);
+                return;
             }
-            TextField::new(&mut editor.title)
-                .label("Title")
-                .hint("Note title")
-                .id(Id::unique("notes-title"))
-                .show(ui);
-            ui.add_space(8.0);
-            ui.label(RichText::new("Body").size(12.0));
-            let body_response = egui::TextEdit::multiline(&mut editor.body)
-                .desired_rows(12)
-                .desired_width(ui.available_width())
-                .show(ui);
-            let _ = body_response;
-            ui.add_space(8.0);
-            ui.horizontal(|ui| {
-                if Button::new("Save")
-                    .variant(ButtonVariant::Primary)
+            Card::new().show(ui, |ui| {
+                if Button::new("← All notes")
+                    .variant(ButtonVariant::Ghost)
                     .size(ControlSize::Small)
-                    .id(Id::unique("notes-save"))
+                    .id(Id::unique("notes-back"))
                     .show(ui)
                     .clicked()
                 {
-                    commands.dispatch(NoteCommand::Save);
+                    commands.dispatch(NoteCommand::Back);
                 }
-                if Button::new("Delete")
-                    .variant(ButtonVariant::Destructive)
-                    .size(ControlSize::Small)
-                    .id(Id::unique("notes-delete"))
-                    .show(ui)
-                    .clicked()
-                {
-                    commands.dispatch(NoteCommand::Delete);
-                }
+                TextField::new(&mut editor.title)
+                    .label("Title")
+                    .hint("Note title")
+                    .id(Id::unique("notes-title"))
+                    .show(ui);
+                ui.add_space(8.0);
+                ui.label(RichText::new("Body").size(12.0));
+                let body_response = egui::TextEdit::multiline(&mut editor.body)
+                    .desired_rows(12)
+                    .desired_width(ui.available_width())
+                    .show(ui);
+                let _ = body_response;
+                ui.add_space(8.0);
+                ui.horizontal(|ui| {
+                    if Button::new("Save")
+                        .variant(ButtonVariant::Primary)
+                        .size(ControlSize::Small)
+                        .id(Id::unique("notes-save"))
+                        .show(ui)
+                        .clicked()
+                    {
+                        commands.dispatch(NoteCommand::Save);
+                    }
+                    if Button::new("Delete")
+                        .variant(ButtonVariant::Destructive)
+                        .size(ControlSize::Small)
+                        .id(Id::unique("notes-delete"))
+                        .show(ui)
+                        .clicked()
+                    {
+                        commands.dispatch(NoteCommand::Delete);
+                    }
+                });
             });
-        });
+        }
+        _ => {}
     });
 }
 
@@ -601,8 +641,8 @@ fn about_section(ui: &mut Ui, note_count: usize) {
         ui.add_space(8.0);
         ui.label(
             RichText::new(format!(
-                "Built with faseela-ui 0.5 — Shell, Dialog, Toasts, Router, CommandBus, \
-                Store, extensions, forms, and theme. \
+                "Built with faseela-ui 0.6 — Shell, Dialog, Toasts, Router, CommandBus, \
+                Store, extensions, docking, forms, and theme. \
                 Active preset: {}. Direction: {}.",
                 theme::active_preset(ui.ctx()).label(),
                 if direction::is_rtl(ui) { "RTL" } else { "LTR" }
