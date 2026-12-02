@@ -114,7 +114,7 @@ misrepresented; see [Arabic support](arabic-support.md) for upstream feasibility
 Automated evidence in this checkout:
 
 - 189 library unit tests, 13 public-API interaction/accessibility/Unicode integration tests, 31
-  rustdoc examples, 3 notes-example tests, and 14 showcase tests.
+  rustdoc examples, 3 notes-example tests, 4 tasks-example tests, and 14 showcase tests.
 - Automated interaction events cover pointer and keyboard behavior, AccessKit node state, popup
   selection/dismissal, clipboard text and IME commit in egui's test harness. This does not assert
   native window-system focus behavior or native screen-reader announcements.
@@ -158,6 +158,13 @@ the basic browser captures are uploaded as an artifact; run IDs are available fr
 branch is pushed.
 
 ## Changes and compatibility
+
+Version `0.14.0` adds a second complete example application,
+`examples/tasks`: a to-do list with All / Today / Done views driven by
+the router, priorities, due-today flags, search, a Progress extension,
+and the same Store persistence, command palette, shortcuts, menus,
+dialogs, toasts, and lifecycle wiring as the notes app. No breaking
+change.
 
 Version `0.13.0` makes `Light` the default preset, so applications open
 on the light platform look first; `FaseelaDark` stays available as index
