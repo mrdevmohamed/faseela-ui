@@ -16,6 +16,7 @@ pub mod extensions;
 pub mod forms;
 pub mod icons;
 pub mod layout;
+pub mod lifecycle;
 pub mod navigation;
 pub mod prelude;
 pub mod router;

@@ -2,6 +2,7 @@ use super::*;
 use eframe::egui::{Align2, CornerRadius, FontId, Id, Rect, RichText, Sense, Ui, pos2, vec2};
 use faseela_ui::{
     buttons::{Button, ButtonVariant, ControlSize},
+    lifecycle::{Lifecycle, LifecyclePhase},
     navigation::{Breadcrumb, ButtonGroup, SegmentedControl},
     tabs::Tab,
     theme,
@@ -202,6 +203,116 @@ impl Showcase {
                 RichText::new(format!(
                     "Shared counter: {counter} · state version: {}",
                     self.state.version()
+                ))
+                .size(10.5)
+                .color(tokens.muted_text),
+            );
+        });
+
+        ui.add_space(12.0);
+        card(ui, |ui| {
+            SectionHeader::new("Lifecycle")
+                .caption(
+                    "Startup, running, and shutdown — with an unsaved-changes gate on close. \
+                    This demos the state machine only; it never closes this window.",
+                )
+                .show(ui);
+            ui.add_space(8.0);
+            ui.horizontal_wrapped(|ui| {
+                if Button::new("Start")
+                    .variant(ButtonVariant::Outline)
+                    .size(ControlSize::Small)
+                    .enabled(self.lifecycle.phase() == LifecyclePhase::Starting)
+                    .id(Id::unique("showcase-lifecycle-start"))
+                    .show(ui)
+                    .clicked()
+                {
+                    self.lifecycle.start();
+                    self.lifecycle_note = "Started.".to_owned();
+                }
+                if Button::new("Mark dirty")
+                    .variant(ButtonVariant::Outline)
+                    .size(ControlSize::Small)
+                    .enabled(self.lifecycle.is_running())
+                    .id(Id::unique("showcase-lifecycle-dirty"))
+                    .show(ui)
+                    .clicked()
+                {
+                    self.lifecycle.mark_dirty();
+                    self.lifecycle_note = "Marked dirty.".to_owned();
+                }
+                if Button::new("Save")
+                    .variant(ButtonVariant::Outline)
+                    .size(ControlSize::Small)
+                    .enabled(self.lifecycle.is_running() && self.lifecycle.is_dirty())
+                    .id(Id::unique("showcase-lifecycle-save"))
+                    .show(ui)
+                    .clicked()
+                {
+                    self.lifecycle.mark_clean();
+                    self.lifecycle_note = "Saved.".to_owned();
+                }
+            });
+            ui.add_space(4.0);
+            ui.horizontal_wrapped(|ui| {
+                if Button::new("Request close")
+                    .variant(ButtonVariant::Outline)
+                    .size(ControlSize::Small)
+                    .enabled(
+                        self.lifecycle.is_running()
+                            || self.lifecycle.phase() == LifecyclePhase::Closing,
+                    )
+                    .id(Id::unique("showcase-lifecycle-request"))
+                    .show(ui)
+                    .clicked()
+                {
+                    let decision = self.lifecycle.request_close();
+                    self.lifecycle_note = format!("Close requested → {decision:?}.");
+                }
+                if Button::new("Confirm")
+                    .variant(ButtonVariant::Outline)
+                    .size(ControlSize::Small)
+                    .enabled(self.lifecycle.phase() == LifecyclePhase::Closing)
+                    .id(Id::unique("showcase-lifecycle-confirm"))
+                    .show(ui)
+                    .clicked()
+                {
+                    self.lifecycle.confirm_close();
+                    self.lifecycle_note = "Close confirmed.".to_owned();
+                }
+                if Button::new("Cancel")
+                    .variant(ButtonVariant::Ghost)
+                    .size(ControlSize::Small)
+                    .enabled(self.lifecycle.phase() == LifecyclePhase::Closing)
+                    .id(Id::unique("showcase-lifecycle-cancel"))
+                    .show(ui)
+                    .clicked()
+                {
+                    self.lifecycle.cancel_close();
+                    self.lifecycle_note = "Close cancelled.".to_owned();
+                }
+                if Button::new("Reset")
+                    .variant(ButtonVariant::Ghost)
+                    .size(ControlSize::Small)
+                    .id(Id::unique("showcase-lifecycle-reset"))
+                    .show(ui)
+                    .clicked()
+                {
+                    self.lifecycle = Lifecycle::new();
+                    self.lifecycle_note = "Reset.".to_owned();
+                }
+            });
+            ui.add_space(8.0);
+            ui.label(
+                RichText::new(format!(
+                    "Phase: {:?} · {} · {}",
+                    self.lifecycle.phase(),
+                    if self.lifecycle.is_dirty() {
+                        "unsaved changes"
+                    } else {
+                        "no unsaved changes"
+                    },
+                    self.lifecycle_note
                 ))
                 .size(10.5)
                 .color(tokens.muted_text),

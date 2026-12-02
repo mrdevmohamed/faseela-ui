@@ -4,7 +4,7 @@ The library owns presentation; the application owns routes, commands, form
 values, selection, and persistence. This guide shows the frame that connects
 the two: `app::Shell`, `app::AppSettings`, `router::Router`,
 `commands::CommandBus`, `store::Store`, `state::AppState`,
-`dock::DockState`, `context::AppContext`,
+`dock::DockState`, `lifecycle::Lifecycle`, `context::AppContext`,
 `extensions::ExtensionRegistry`, `dialogs::Dialog`,
 and `toasts::Toasts`. The complete working example is `examples/notes`.
 
@@ -24,7 +24,7 @@ let mut shell = ShellState::default();
 
 // Inside `eframe::App::ui`:
 Shell::new("My notes", &sections)
-    .subtitle("faseela-ui 0.6")
+    .subtitle("faseela-ui 0.7")
     .show(ui, &mut shell, |ui, selected| {
         match selected {
             0 => { /* notes content */ }
@@ -240,6 +240,46 @@ dock.show(ui, |ui, panel| match panel {
   nothing. The showcase's layout section has a docking card with split,
   close, and reset buttons and the live layout string.
 
+## Lifecycle
+
+A `Lifecycle` is the application's phase plus its unsaved-changes flag:
+`Starting`, `Running`, `Closing`, `Closed`.
+
+```rust
+use faseela_ui::lifecycle::{CloseDecision, Lifecycle};
+
+let mut lifecycle = Lifecycle::new();
+lifecycle.start(); // Starting -> Running
+
+lifecycle.mark_dirty();
+assert_eq!(lifecycle.request_close(), CloseDecision::Confirm);
+// ... the application asks the user ...
+assert!(lifecycle.confirm_close()); // Closing -> Closed
+```
+
+- `start()` moves `Starting` to `Running` (only the first call does).
+  `mark_dirty()` / `mark_clean()` track unsaved changes;
+  `request_close()` answers what a close request should do: `Close` when
+  clean (or during startup), `Confirm` when dirty — moving to `Closing` —
+  and `Ignore` when already closed. While `Closing`, `confirm_close()`
+  finishes shutdown and `cancel_close()` goes back to `Running`.
+- The library never closes a window itself: it only decides. In an
+  `eframe` application, check `ctx.input(|i| i.viewport().close_requested())`
+  each frame and route it through `request_close()`; send
+  `ViewportCommand::CancelClose` when the answer is `Confirm` or `Ignore`,
+  show a confirmation dialog, and on confirm send
+  `ViewportCommand::Close` (eframe's `save()` persists on shutdown).
+  Do not re-intercept the close once the phase is `Closed`, or the
+  `CancelClose` would cancel the close the dialog just sent.
+- The notes example wires it end to end: the lifecycle mirrors the app's
+  dirty flag, the window close goes through it, and a dirty close shows a
+  "Save and quit" dialog. The showcase's navigation section has a
+  lifecycle card that drives the state machine through every transition
+  (it never closes the showcase window).
+- There is deliberately no background work, no crash recovery, and no
+  update mechanism here: lifecycle is the phase and the close decision,
+  nothing more.
+
 ## Extensions
 
 An `Extension` is a small unit of application behavior: it can add sidebar
@@ -341,8 +381,11 @@ dismissed early. Tones are `Info`, `Success`, `Warning`, and `Error`.
 
 ## What the library still does not own
 
-There is deliberately no application lifecycle API. The shell is
-presentation: it does not know what a section means, and
-`AppSettings::encode` is a string, not a storage backend. Applications keep
-those decisions — the notes example shows one minimal way to wire them with
-`eframe` storage.
+The application frame is now complete: shell, settings, routing, commands,
+store, state, docking, extensions, dialogs, toasts, and lifecycle. What
+stays deliberately outside is everything below and beside the frame: the
+window itself and the event loop (`eframe` owns those), the storage backend
+(`AppSettings::encode` and `Store::encode` are strings, not a backend),
+and process-level concerns — background work, crash recovery, and updates.
+Applications keep those decisions; the notes example shows one minimal way
+to wire the frame with `eframe` storage.

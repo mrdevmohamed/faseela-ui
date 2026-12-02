@@ -8,7 +8,9 @@
 //! mutating state, a [`Store`] holding notes and settings, an [`AppState`]
 //! holding the live statistics the [`StatsExtension`] shows, a [`DockState`]
 //! splitting the note list and the editor into resizable panels, and an
-//! [`ExtensionRegistry`] the application loads that extension into. Notes are
+//! [`ExtensionRegistry`] the application loads that extension into. A
+//! [`Lifecycle`] tracks the application's phase and its unsaved changes,
+//! and the window close goes through it. Notes are
 //! stored with a hand-rolled tab-separated encoding (see
 //! [`encode_notes`]/[`decode_notes`]); there is no database and no new
 //! dependency.
@@ -23,6 +25,7 @@ use faseela_ui::{
     dock::{DockSide, DockState},
     extensions::{Extension, ExtensionRegistry},
     forms::{SearchField, TextField},
+    lifecycle::{CloseDecision, Lifecycle, LifecyclePhase},
     router::Router,
     state::AppState,
     store::Store,
@@ -81,11 +84,13 @@ pub struct NotesApp {
     store: Store,
     state: AppState,
     dock: DockState,
+    lifecycle: Lifecycle,
     extensions: ExtensionRegistry<NoteCommand>,
     notes: Vec<Note>,
     editor: Editor,
     search: String,
     show_delete: bool,
+    show_close_confirm: bool,
     dirty: bool,
     toasts: Toasts,
 }
@@ -210,11 +215,13 @@ impl Default for NotesApp {
             store,
             state,
             dock: default_dock(),
+            lifecycle: Lifecycle::new(),
             extensions,
             notes,
             editor,
             search: String::new(),
             show_delete: false,
+            show_close_confirm: false,
             dirty: false,
             toasts,
         }
@@ -274,11 +281,13 @@ impl NotesApp {
             store,
             state,
             dock,
+            lifecycle: Lifecycle::new(),
             extensions,
             notes,
             editor: Editor::default(),
             search: String::new(),
             show_delete: false,
+            show_close_confirm: false,
             dirty: false,
             toasts,
         };
@@ -298,6 +307,28 @@ impl NotesApp {
 
 impl eframe::App for NotesApp {
     fn ui(&mut self, ui: &mut Ui, frame: &mut eframe::Frame) {
+        // The first frame moves the lifecycle from Starting to Running.
+        self.lifecycle.start();
+        // The window close goes through the lifecycle: a clean app closes
+        // at once, a dirty one cancels the close and asks first. Once the
+        // phase is Closed, later close requests are left alone so the
+        // `ViewportCommand::Close` the dialog sends is not cancelled.
+        if ui.ctx().input(|i| i.viewport().close_requested())
+            && self.lifecycle.phase() != LifecyclePhase::Closed
+        {
+            match self.lifecycle.request_close() {
+                CloseDecision::Close => {}
+                CloseDecision::Confirm => {
+                    self.show_close_confirm = true;
+                    ui.ctx()
+                        .send_viewport_cmd(egui::ViewportCommand::CancelClose);
+                }
+                CloseDecision::Ignore => {
+                    ui.ctx()
+                        .send_viewport_cmd(egui::ViewportCommand::CancelClose);
+                }
+            }
+        }
         // Persist the whole store as one string when notes changed, when
         // the shell settings (theme/direction) changed, or when the dock
         // layout changed (for example after dragging a divider).
@@ -316,6 +347,13 @@ impl eframe::App for NotesApp {
             }
             self.dirty = false;
         }
+        // The lifecycle mirrors the app's dirty flag, so a close request
+        // knows whether there is anything unsaved.
+        if self.dirty {
+            self.lifecycle.mark_dirty();
+        } else {
+            self.lifecycle.mark_clean();
+        }
 
         let sections = Self::sections(self);
         let Self {
@@ -325,16 +363,18 @@ impl eframe::App for NotesApp {
             store,
             state,
             dock,
+            lifecycle,
             extensions,
             notes,
             editor,
             search,
             show_delete,
+            show_close_confirm,
             dirty,
             toasts,
         } = self;
         Shell::new("Faseela Notes", &sections)
-            .subtitle("faseela-ui 0.6")
+            .subtitle("faseela-ui 0.7")
             .show(ui, shell, |ui, selected| match selected {
                 0 => notes_section(
                     ui,
@@ -347,7 +387,7 @@ impl eframe::App for NotesApp {
                         search: &mut *search,
                     },
                 ),
-                1 => about_section(ui, notes.len()),
+                1 => about_section(ui, notes.len(), lifecycle.phase()),
                 _ => {
                     let Some(section) = sections.get(selected) else {
                         return;
@@ -441,6 +481,22 @@ impl eframe::App for NotesApp {
                 toasts.push(Toast::new(ToastTone::Warning, "Note deleted"));
             } else if response.dismissed {
                 *show_delete = false;
+            }
+        }
+
+        if *show_close_confirm {
+            let response = Dialog::new("Unsaved changes")
+                .primary_label("Save and quit")
+                .show(ui.ctx(), |ui| {
+                    ui.label("You have unsaved changes. Save them and quit?");
+                });
+            if response.confirmed {
+                *show_close_confirm = false;
+                lifecycle.confirm_close();
+                ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
+            } else if response.dismissed {
+                *show_close_confirm = false;
+                lifecycle.cancel_close();
             }
         }
 
@@ -627,7 +683,7 @@ fn notes_section(ui: &mut Ui, view: NotesView<'_>) {
     });
 }
 
-fn about_section(ui: &mut Ui, note_count: usize) {
+fn about_section(ui: &mut Ui, note_count: usize, phase: LifecyclePhase) {
     let tokens = theme::active_tokens(ui.ctx());
     Card::new().show(ui, |ui| {
         SectionHeader::new("About Faseela Notes")
@@ -639,10 +695,12 @@ fn about_section(ui: &mut Ui, note_count: usize) {
             if note_count == 1 { "" } else { "s" }
         ));
         ui.add_space(8.0);
+        ui.label(format!("Lifecycle phase: {phase:?}"));
+        ui.add_space(8.0);
         ui.label(
             RichText::new(format!(
-                "Built with faseela-ui 0.6 — Shell, Dialog, Toasts, Router, CommandBus, \
-                Store, extensions, docking, forms, and theme. \
+                "Built with faseela-ui 0.7 — Shell, Dialog, Toasts, Router, CommandBus, \
+                Store, extensions, docking, lifecycle, forms, and theme. \
                 Active preset: {}. Direction: {}.",
                 theme::active_preset(ui.ctx()).label(),
                 if direction::is_rtl(ui) { "RTL" } else { "LTR" }
