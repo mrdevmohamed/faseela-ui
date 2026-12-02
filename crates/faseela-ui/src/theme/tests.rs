@@ -20,11 +20,11 @@ fn light_preset_uses_light_visuals_and_background() {
     let ctx = Context::default();
     apply_preset(&ctx, ThemePreset::Light);
     let visuals = ctx.style_of(Theme::Light).visuals.clone();
-    assert_eq!(visuals.panel_fill, Color32::from_rgb(0xF4, 0xF7, 0xF5));
+    assert_eq!(visuals.panel_fill, Color32::from_rgb(0xF4, 0xEB, 0xD3));
     assert_eq!(visuals.widgets.noninteractive.bg_fill, Color32::WHITE);
     assert_eq!(
         visuals.widgets.inactive.fg_stroke.color,
-        Color32::from_rgb(0x1D, 0x2B, 0x23)
+        Color32::from_rgb(0x0F, 0x19, 0x6C)
     );
     assert_eq!(
         visuals.widgets.hovered.bg_fill,

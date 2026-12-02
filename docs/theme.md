@@ -9,10 +9,10 @@ from the same values, so a preset change does not leave half the interface on th
 
 | Preset | Character |
 | --- | --- |
-| `ThemePreset::FaseelaDark` | Official identity: `#0A1D1A` background, `#2FA36B` primary, `#9BEBB8` secondary, `#F2C14E` accent. |
+| `ThemePreset::FaseelaDark` | Official identity: `#0A1248` background, `#0F196C` surface, `#EBC156` primary, `#F5D488` secondary, `#F4EBD3` text. |
 | `ThemePreset::Midnight` | Cool indigo palette with lavender highlights. |
 | `ThemePreset::Forest` | Deep green palette with warm gold accents; primary is `#46996C` so indicators remain visible on elevated surfaces. |
-| `ThemePreset::Light` | Light surfaces (`#FFFFFF`/`#F4F7F5`) with dark green text and actions. Secondary is `#2B6B49`, accent is `#8F5C00`, and muted text is `#55665D` to keep contrast above 4.5:1. |
+| `ThemePreset::Light` | Light surfaces (`#FFFFFF`/`#F4EBD3`) with lapis text and actions. Secondary is `#8F5C00`, accent is `#D9A21B`, and muted text is `#4C4E6E` to keep contrast above 4.5:1. |
 
 `ThemePreset::ALL` lists all presets in display order. `label`, `from_index`, and `tokens` are stable
 and suitable for selection controls. Unknown indices fall back to `FaseelaDark`.

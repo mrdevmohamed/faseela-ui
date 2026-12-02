@@ -3,6 +3,7 @@ use eframe::egui::{Id, RichText, Ui};
 use faseela_ui::{
     buttons::{Button, ButtonVariant, ControlSize},
     theme,
+    toasts::{Toast, ToastTone},
     widgets::{
         Badge, BadgeTone, EmptyState, LoadingIndicator, ProgressBar, SectionHeader,
         StatusIndicator, Tooltip,
@@ -150,6 +151,38 @@ impl Showcase {
                     .small()
                     .color(tokens.muted_text),
             );
+        });
+
+        ui.add_space(12.0);
+        card(ui, |ui| {
+            SectionHeader::new("Dialogs & toasts")
+                .caption("The shared Dialog and Toasts APIs from the app modules.")
+                .show(ui);
+            ui.add_space(8.0);
+            ui.horizontal_wrapped(|ui| {
+                if Button::new("Open dialog")
+                    .variant(ButtonVariant::Outline)
+                    .size(ControlSize::Small)
+                    .id(Id::unique("showcase-open-dialog"))
+                    .show(ui)
+                    .clicked()
+                {
+                    self.show_demo_dialog = true;
+                }
+                if Button::new("Show toast")
+                    .variant(ButtonVariant::Secondary)
+                    .size(ControlSize::Small)
+                    .id(Id::unique("showcase-show-toast"))
+                    .show(ui)
+                    .clicked()
+                {
+                    self.toasts.push(
+                        Toast::new(ToastTone::Success, "Toast shown")
+                            .message("It dismisses itself after a few seconds."),
+                    );
+                    self.last_action = "Demo toast shown.".to_owned();
+                }
+            });
         });
     }
 }
