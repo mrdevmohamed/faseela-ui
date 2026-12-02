@@ -105,3 +105,45 @@ fn shell_applies_the_settings_theme() {
     });
     assert_eq!(theme::active_preset(&ctx), ThemePreset::Light);
 }
+
+#[test]
+fn shell_footer_controls_do_not_overlap() {
+    // Regression test: the sidebar footer used to render the theme
+    // Select and the direction Switch in a bottom-up layout, but both
+    // widgets render in a vertical child Ui, and a vertical child
+    // inside a bottom-up parent is placed at the top instead of
+    // stacking from the bottom (egui 0.37) — so "Theme", the "Light"
+    // dropdown, and "Right to left" overlapped.
+    let ctx = Context::default();
+    let mut state = ShellState::default();
+    let output = frame(&ctx, vec2(1280.0, 800.0), |ui| {
+        Shell::new("Notes app", &sections()).show(ui, &mut state, |_, _| {});
+    });
+    let mut texts = Vec::new();
+    for painted in &output.shapes {
+        if let egui::Shape::Text(text) = &painted.shape {
+            texts.push((
+                text.galley.text().to_owned(),
+                text.galley.rect.translate(text.pos.to_vec2()),
+            ));
+        }
+    }
+    let find = |needle: &str| {
+        texts
+            .iter()
+            .find(|(text, _)| text == needle)
+            .map(|(_, rect)| *rect)
+            .unwrap_or_else(|| panic!("no painted text {needle:?}; found: {texts:?}"))
+    };
+    let theme = find("Theme");
+    let light = find("Light");
+    let rtl = find("Right to left");
+    assert!(
+        theme.bottom() <= light.top(),
+        "Theme label overlaps the theme dropdown: {theme:?} vs {light:?}"
+    );
+    assert!(
+        light.bottom() <= rtl.top(),
+        "theme dropdown overlaps the direction switch: {light:?} vs {rtl:?}"
+    );
+}

@@ -936,7 +936,7 @@ dependencies = [
 
 [[package]]
 name = "faseela-ui"
-version = "0.14.0"
+version = "0.15.0"
 dependencies = [
  "dejavu",
  "egui",
@@ -949,7 +949,7 @@ dependencies = [
 
 [[package]]
 name = "faseela-ui-notes"
-version = "0.14.0"
+version = "0.15.0"
 dependencies = [
  "eframe",
  "faseela-ui",
@@ -960,7 +960,7 @@ dependencies = [
 
 [[package]]
 name = "faseela-ui-showcase"
-version = "0.14.0"
+version = "0.15.0"
 dependencies = [
  "eframe",
  "faseela-ui",
@@ -971,7 +971,7 @@ dependencies = [
 
 [[package]]
 name = "faseela-ui-tasks"
-version = "0.14.0"
+version = "0.15.0"
 dependencies = [
  "eframe",
  "faseela-ui",
