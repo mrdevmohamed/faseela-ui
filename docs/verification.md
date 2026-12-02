@@ -15,13 +15,19 @@ incorrect badge galley foreground, or the Arabic font installer replacing applic
 Private implementations now follow the public component responsibilities. The showcase has a small
 platform entry point, `app` owns its state/frame orchestration, `shell.rs` owns responsive chrome,
 `navigation.rs` owns section metadata, and each `app/demos/*.rs` owns one demo. Helpers and demo code
-stay in the example crate. The library has no command bus, persistence model, global app
-state, window/docking controller or application lifecycle API. The 0.2.0 `app` module adds only
+stay in the example crate. The library has no global app state,
+window/docking controller or application lifecycle API. The 0.2.0 `app` module adds only
 presentation for those concerns: a responsive shell, a two-field settings value with a plain-text
 encoding, confirmation dialogs, and toast notifications. The 0.3.0 `router` module adds
 navigation (normalized paths, `:param` matching, back/forward history) without any of those
-concerns. Applications still own routes' meaning, commands, and storage; the notes example
-shows one minimal wiring with `eframe` storage. Existing
+concerns. The 0.4.0 `commands`, `store`, `context`, and `extensions` modules add
+the application frame: a FIFO command queue drained once per frame, a typed
+key/value store with a plain-text encoding, one borrowed context handle over
+the shared pieces, and an extension registry (sidebar sections, command
+handling, rendering, lifecycle). Applications still own routes' meaning,
+command types, and where the store's encoding is persisted; the notes example
+shows one minimal wiring with `eframe` storage, including a Statistics
+extension that reads its numbers from the shared store. Existing
 `faseela_ui::buttons`, `forms`, `navigation`, `theme`, and `widgets` public paths are kept through
 their module re-exports.
 
@@ -35,11 +41,15 @@ their module re-exports.
 | `layout/{geometry,resize,toolbar}.rs` | Stateless geometry/fitting and a delta-returning divider. |
 | `app/{settings,shell}.rs` | Application settings value with text encoding, and the responsive sidebar/mobile shell with theme/direction controls. |
 | `router.rs` | Normalized routes with `:param` matching and a back/forward history stack. No query strings, guards, or storage. |
+| `commands.rs` | FIFO queue of the application's commands; view code dispatches, the application drains once per frame. |
+| `store.rs` | Typed key/value storage with a deterministic plain-text encoding for persistence and extension sharing. |
+| `context.rs` | One borrowed handle over router, command bus, toasts, and store, handed to extensions. |
+| `extensions.rs` | Extension trait (sections, lifecycle, command handling, rendering) and the registry that aggregates them. |
 | `dialogs.rs` | Centered confirmation/message window returning a per-frame response; the caller owns visibility. |
 | `toasts.rs` | Capped toast queue with expiry, repaint scheduling, and dismissal. |
 | `prelude.rs` | Re-exports of the most commonly used types. |
 | `app/demos/*.rs` | One public-API showcase section per module. |
-| `examples/notes` | A complete notes application built only from public APIs, with `eframe` storage persistence. |
+| `examples/notes` | A complete notes application built only from public APIs, with `eframe` storage persistence, a command bus, a shared store, and a Statistics extension. |
 
 No new runtime crate dependency was added. The Arabic editing/display boundary is deliberately not
 misrepresented; see [Arabic support](arabic-support.md) for upstream feasibility and migration gates.
@@ -73,7 +83,7 @@ misrepresented; see [Arabic support](arabic-support.md) for upstream feasibility
 
 Automated evidence in this checkout:
 
-- 136 library unit tests, 13 public-API interaction/accessibility/Unicode integration tests, 21
+- 149 library unit tests, 13 public-API interaction/accessibility/Unicode integration tests, 25
   rustdoc examples, 3 notes-example tests, and 14 showcase tests.
 - Automated interaction events cover pointer and keyboard behavior, AccessKit node state, popup
   selection/dismissal, clipboard text and IME commit in egui's test harness. This does not assert
@@ -118,6 +128,15 @@ the basic browser captures are uploaded as an artifact; run IDs are available fr
 branch is pushed.
 
 ## Changes and compatibility
+
+Version `0.4.0` adds the `commands` (`CommandBus`), `store` (`Store`),
+`context` (`AppContext`), and `extensions` (`Extension`,
+`ExtensionRegistry`) modules, re-exports them from the `prelude`, wires the
+notes example through the command bus and the shared store (with a
+Statistics extension), and adds a command-bus card to the showcase; all new
+APIs are additive and no existing public signature or module path changes.
+The notes example now persists under storage key `faseela-notes-v2`, since
+the stored value changed from the raw notes codec to the store encoding.
 
 Version `0.3.0` adds the `router` module (`Route`, `Router`) and re-exports
 both from the `prelude`; all new APIs are additive and no existing public

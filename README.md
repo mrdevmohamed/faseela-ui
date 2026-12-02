@@ -58,6 +58,10 @@ widgets use the same palette.
 | --- | --- |
 | `app` | `Shell`, `ShellState`, `ShellSection`, `AppSettings` (theme + direction, with a persistable encoding) |
 | `router` | `Route`, `Router` (normalized paths, `:param` matching, back/forward history) |
+| `commands` | `CommandBus` (FIFO queue of the application's commands, drained once per frame) |
+| `store` | `Store` (typed key/value storage with a plain-text encoding for persistence) |
+| `context` | `AppContext` (one borrowed handle over router, command bus, toasts, and store) |
+| `extensions` | `Extension`, `ExtensionRegistry` (add-ons: sidebar sections, command handling, rendering, lifecycle) |
 | `dialogs` | `Dialog`, `DialogResponse`, `confirm_dialog` |
 | `toasts` | `Toast`, `Toasts`, `ToastTone` |
 | `prelude` | The most commonly used types, for `use faseela_ui::prelude::*;` |
@@ -287,8 +291,8 @@ toasts.show(ui.ctx());
 `AppSettings` (inside `ShellState`) holds the theme preset and direction, and
 `encode`/`decode` turn it into a short string the application persists in
 `eframe` storage or a config file. The complete working example is
-`examples/notes`: notes with search, editing, delete confirmation, toasts, and
-persistence.
+`examples/notes`: notes with search, editing, delete confirmation, toasts,
+persistence, a command bus, a shared store, and a Statistics extension.
 
 Navigation between views is a [`Router`]: push a route such as `/notes/3`
 when the user opens something, go back when they dismiss it, and read the
@@ -296,6 +300,17 @@ current route every frame to decide what to show. Routes are normalized
 paths; `:name` segments capture parameters (`/notes/:id` matches `/notes/3`
 with `id = "3"`). The notes example uses it so the open note is a route and
 the editor's back button is `router.back()`.
+
+Actions go through a [`CommandBus`]: view code dispatches the application's
+commands (an enum it defines) instead of mutating state, and the application
+drains the queue once per frame and handles each command in order. Shared
+data lives in a [`Store`]: typed key/value storage whose whole content
+encodes to one plain-text string for persistence — the notes example keeps
+its notes blob, its settings, and its extension's statistics in one store.
+Add-ons are [`Extension`]s registered in an [`ExtensionRegistry`]: they add
+sidebar sections, handle drained commands, and render their own content,
+all through one borrowed [`AppContext`] (router, bus, toasts, store). The
+notes example ships a Statistics extension as the pattern to copy.
 
 ```bash
 cargo run -p faseela-ui-notes
