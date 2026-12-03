@@ -115,7 +115,7 @@ Automated evidence in this checkout:
 
 - 190 library unit tests, 13 public-API interaction/accessibility/Unicode integration tests, 31
   rustdoc examples, 3 notes-example tests, 4 tasks-example tests, 6 terminal-example tests,
-  and 14 showcase tests.
+  8 downloads-example tests, and 14 showcase tests.
 - Automated interaction events cover pointer and keyboard behavior, AccessKit node state, popup
   selection/dismissal, clipboard text and IME commit in egui's test harness. This does not assert
   native window-system focus behavior or native screen-reader announcements.
@@ -159,6 +159,17 @@ the basic browser captures are uploaded as an artifact; run IDs are available fr
 branch is pushed.
 
 ## Changes and compatibility
+
+Version `0.17.0` adds a fourth complete example application,
+`examples/downloads`: a download manager in the style of Internet
+Download Manager, with a simulated engine (a queue with two
+simultaneous downloads, pause/resume/cancel/restart, a global speed
+limit, categories derived from file extensions), Downloads / Finished
+views via the Router, a Statistics extension reading live numbers from
+AppState, and the same Store persistence, palette, shortcuts (Ctrl+N
+adds a download), menus, dialogs, toasts, and lifecycle close gate as
+the other apps. The engine is simulated, not a network client, so it
+runs identically natively and in the browser. No breaking change.
 
 Version `0.16.0` adds a third complete example application,
 `examples/terminal`: a simulated terminal with its own command
