@@ -310,7 +310,10 @@ toasts.show(ui.ctx());
 persistence, a command bus, a shared store, and a Statistics extension.
 `examples/tasks` is a second complete app: a to-do list with All / Today /
 Done views driven by the router, priorities, due-today flags, a Progress
-extension, and the same persistence and lifecycle wiring.
+extension, and the same persistence and lifecycle wiring. `examples/terminal`
+is a third: a simulated terminal with its own command interpreter (`help`,
+`echo`, `clear`, `history`, `theme`, `whoami`, `about`, `version`), arrow-key
+history, a Session extension, and the same persistence and lifecycle wiring.
 
 Navigation between views is a [`Router`]: push a route such as `/notes/3`
 when the user opens something, go back when they dismiss it, and read the

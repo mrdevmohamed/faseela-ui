@@ -114,7 +114,8 @@ misrepresented; see [Arabic support](arabic-support.md) for upstream feasibility
 Automated evidence in this checkout:
 
 - 190 library unit tests, 13 public-API interaction/accessibility/Unicode integration tests, 31
-  rustdoc examples, 3 notes-example tests, 4 tasks-example tests, and 14 showcase tests.
+  rustdoc examples, 3 notes-example tests, 4 tasks-example tests, 6 terminal-example tests,
+  and 14 showcase tests.
 - Automated interaction events cover pointer and keyboard behavior, AccessKit node state, popup
   selection/dismissal, clipboard text and IME commit in egui's test harness. This does not assert
   native window-system focus behavior or native screen-reader announcements.
@@ -158,6 +159,17 @@ the basic browser captures are uploaded as an artifact; run IDs are available fr
 branch is pushed.
 
 ## Changes and compatibility
+
+Version `0.16.0` adds a third complete example application,
+`examples/terminal`: a simulated terminal with its own command
+interpreter (`help`, `echo`, `clear`, `history`, `theme`, `whoami`,
+`about`, `version`), arrow-key history, Terminal / History views via
+the Router, a Session extension reading live statistics from AppState,
+and the same Store persistence, palette, shortcuts (Ctrl+L clears the
+screen), menus, dialogs, toasts, and lifecycle close gate as the other
+apps. The interpreter is pure and unit-tested; it is simulated, not a
+PTY, so it runs identically natively and in the browser. No breaking
+change.
 
 Version `0.15.0` fixes the Shell sidebar footer: the theme Select and
 the direction Switch overlapped, because both widgets render in a

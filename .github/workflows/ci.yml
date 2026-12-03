@@ -47,6 +47,9 @@ jobs:
       - name: Tasks example check (native)
         run: cargo check -p faseela-ui-tasks --locked
 
+      - name: Terminal example check (native)
+        run: cargo check -p faseela-ui-terminal --locked
+
       - name: Showcase check (WebAssembly)
         run: cargo check -p faseela-ui-showcase --locked --target wasm32-unknown-unknown
 
