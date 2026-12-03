@@ -314,6 +314,10 @@ extension, and the same persistence and lifecycle wiring. `examples/terminal`
 is a third: a simulated terminal with its own command interpreter (`help`,
 `echo`, `clear`, `history`, `theme`, `whoami`, `about`, `version`), arrow-key
 history, a Session extension, and the same persistence and lifecycle wiring.
+`examples/downloads` is a fourth: a download manager in the style of Internet
+Download Manager — a simulated engine with a queue, categories, pause/resume/
+cancel, a speed limit, and a Statistics extension, with the same persistence
+and lifecycle wiring.
 
 Navigation between views is a [`Router`]: push a route such as `/notes/3`
 when the user opens something, go back when they dismiss it, and read the
