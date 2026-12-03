@@ -2,6 +2,7 @@ use super::*;
 use eframe::egui::{Id, RichText, Ui};
 use faseela_ui::{
     buttons::{Button, ButtonVariant, ControlSize},
+    icons::Icon,
     menus::MenuEntry,
     shortcuts::format_shortcut,
     theme,
@@ -331,6 +332,65 @@ impl Showcase {
                         .color(tokens.text),
                 );
             }
+        });
+        card(ui, |ui| {
+            SectionHeader::new("Icons")
+                .caption(
+                    "The library's built-in vector icons, painted with egui shapes — no assets, \
+                    no new dependency. Buttons take one with `.icon_vector(...)`.",
+                )
+                .show(ui);
+            ui.add_space(8.0);
+            // A fixed 4-column grid, not a wrapped row: the grid's width
+            // is bounded by its columns, so the card never overflows the
+            // narrow 320pt viewport the showcase tests render at.
+            eframe::egui::Grid::new("showcase-icons")
+                .num_columns(4)
+                .spacing([8.0, 8.0])
+                .show(ui, |ui| {
+                    for (index, icon) in Icon::ALL.iter().enumerate() {
+                        ui.vertical(|ui| {
+                            icon.show(ui, 20.0, tokens.text);
+                            ui.label(
+                                RichText::new(icon.name())
+                                    .size(10.0)
+                                    .color(tokens.muted_text),
+                            );
+                        });
+                        if (index + 1) % 4 == 0 {
+                            ui.end_row();
+                        }
+                    }
+                });
+            ui.add_space(8.0);
+            ui.horizontal(|ui| {
+                if Button::new("Download")
+                    .variant(ButtonVariant::Primary)
+                    .size(ControlSize::Small)
+                    .icon_vector(Icon::Download)
+                    .id(Id::unique("showcase-icons-download"))
+                    .show(ui)
+                    .clicked()
+                {
+                    self.toasts.push(Toast::new(
+                        ToastTone::Info,
+                        "Icon buttons carry the same variants as text buttons.",
+                    ));
+                }
+                if Button::new("Delete")
+                    .variant(ButtonVariant::Destructive)
+                    .size(ControlSize::Small)
+                    .icon_vector(Icon::Trash)
+                    .id(Id::unique("showcase-icons-delete"))
+                    .show(ui)
+                    .clicked()
+                {
+                    self.toasts.push(Toast::new(
+                        ToastTone::Warning,
+                        "The icon is painted, not a font glyph, so it renders the same at every size.",
+                    ));
+                }
+            });
         });
     }
 }

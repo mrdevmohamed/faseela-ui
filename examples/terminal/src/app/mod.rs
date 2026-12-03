@@ -26,6 +26,7 @@ use faseela_ui::{
     direction,
     extensions::{Extension, ExtensionRegistry},
     forms::TextField,
+    icons::Icon,
     lifecycle::{CloseDecision, Lifecycle, LifecyclePhase},
     menus::{Menu, MenuBar, MenuEntry, MenuItem},
     palette::{CommandPalette, PaletteItem},
@@ -211,7 +212,7 @@ pub fn interpret(input: &str, history: &[String]) -> (Vec<Line>, Option<TermActi
         "version" => (
             vec![
                 Line::new(format!("$ {trimmed}"), LineKind::Command),
-                Line::new("Faseela Terminal 0.16 (faseela-ui 0.16)", LineKind::Output),
+                Line::new("Faseela Terminal 0.18 (faseela-ui 0.18)", LineKind::Output),
             ],
             None,
         ),
@@ -359,7 +360,7 @@ impl Extension<TermCommand> for SessionExtension {
     }
 
     fn sections(&self) -> Vec<ShellSection<'static>> {
-        vec![ShellSection::new("Session").id("session").icon("◐")]
+        vec![ShellSection::new("Session").id("session").icon(Icon::Chart)]
     }
 
     fn render(&mut self, ui: &mut Ui, ctx: &mut AppContext<'_, TermCommand>) {
@@ -460,7 +461,7 @@ fn terminal_menu_bar() -> MenuBar {
 fn starter_transcript() -> Vec<Line> {
     let mut lines = vec![
         Line::new(
-            "Faseela Terminal 0.16 — built with faseela-ui",
+            "Faseela Terminal 0.18 — built with faseela-ui",
             LineKind::Info,
         ),
         Line::new(
@@ -580,9 +581,13 @@ impl TerminalApp {
 
     fn sections(&self) -> Vec<ShellSection<'static>> {
         let mut sections = vec![
-            ShellSection::new("Terminal").id("terminal").icon("$"),
-            ShellSection::new("History").id("history").icon("↺"),
-            ShellSection::new("About").id("about").icon("ℹ"),
+            ShellSection::new("Terminal")
+                .id("terminal")
+                .icon(Icon::Terminal),
+            ShellSection::new("History")
+                .id("history")
+                .icon(Icon::History),
+            ShellSection::new("About").id("about").icon(Icon::Info),
         ];
         sections.extend(self.extensions.sections());
         sections
@@ -706,7 +711,7 @@ impl eframe::App for TerminalApp {
             toasts,
         } = self;
         Shell::new("Faseela Terminal", &sections)
-            .subtitle("faseela-ui 0.16")
+            .subtitle("faseela-ui 0.18")
             .show(ui, shell, |ui, selected| match selected {
                 0 => terminal_section(
                     ui,
@@ -843,7 +848,7 @@ impl eframe::App for TerminalApp {
                 TermCommand::ShowAbout => {
                     toasts.push(Toast::new(
                         ToastTone::Info,
-                        "Faseela Terminal 0.16 — built with faseela-ui",
+                        "Faseela Terminal 0.18 — built with faseela-ui",
                     ));
                 }
             }
@@ -999,6 +1004,7 @@ fn terminal_section(ui: &mut Ui, view: TerminalView<'_>) {
         if Button::new("Run")
             .variant(ButtonVariant::Primary)
             .size(ControlSize::Small)
+            .icon_vector(Icon::Play)
             .id(Id::unique("terminal-run"))
             .show(ui)
             .clicked()
@@ -1059,7 +1065,7 @@ fn about_section(ui: &mut Ui, history_len: usize, phase: LifecyclePhase) {
         ui.add_space(8.0);
         ui.label(
             RichText::new(format!(
-                "Built with faseela-ui 0.16 — Shell, Dialog, Toasts, Router, CommandBus, \
+                "Built with faseela-ui 0.18 — Shell, Dialog, Toasts, Router, CommandBus, \
                 Store, extensions, lifecycle, command palette, shortcuts, menus, forms, and theme. \
                 Active preset: {}. Direction: {}.",
                 theme::active_preset(ui.ctx()).label(),

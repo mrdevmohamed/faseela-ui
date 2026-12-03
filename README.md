@@ -98,9 +98,13 @@ if save.clicked() {
 }
 ```
 
-`Button` supports `variant`, `size`, `icon`, `selected`, `enabled`, `id`, `min_width`, `full_width`,
+`Button` supports `variant`, `size`, `icon`, `icon_vector`, `selected`, `enabled`, `id`, `min_width`, `full_width`,
 and both `.show(ui)` and `ui.add(button)`. A disabled button stays visible and named but does not
-activate. Space and Enter activate a focused button through egui's click handling.
+activate. Space and Enter activate a focused button through egui's click handling. Prefer
+`icon_vector` over a text glyph: it paints a vector icon from the library's built-in set
+(`faseela_ui::icons::Icon`, 33 icons drawn with egui shapes, no assets), so it renders the same
+at every size and in every theme. Shell sections take the same icons
+(`ShellSection::new("Notes").icon(Icon::Pencil)`), and `Icon::show` paints one inline anywhere.
 
 ### Form controls
 

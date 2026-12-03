@@ -28,6 +28,7 @@ use std::borrow::Cow;
 pub struct Button<'a> {
     text: Cow<'a, str>,
     icon: Option<Cow<'a, str>>,
+    vector_icon: Option<crate::icons::Icon>,
     variant: ButtonVariant,
     size: ControlSize,
     selected: bool,
@@ -43,6 +44,7 @@ impl<'a> Button<'a> {
         Self {
             text: text.into(),
             icon: None,
+            vector_icon: None,
             variant: ButtonVariant::Primary,
             size: ControlSize::Medium,
             selected: false,
@@ -71,6 +73,14 @@ impl<'a> Button<'a> {
     /// painter.
     pub fn icon(mut self, icon: impl Into<Cow<'a, str>>) -> Self {
         self.icon = Some(icon.into());
+        self
+    }
+
+    /// Add a leading vector icon from the library's built-in set, painted
+    /// with the button's icon color. Prefer this over a text glyph: it
+    /// renders the same at every size and in every theme.
+    pub fn icon_vector(mut self, icon: crate::icons::Icon) -> Self {
+        self.vector_icon = Some(icon);
         self
     }
 
@@ -140,11 +150,20 @@ impl Button<'_> {
                 fonts.layout_no_wrap(icon.to_string(), icon_font.clone(), tokens.text)
             })
         });
+        // A vector icon takes the same slot as a glyph: one leading icon
+        // per button, the vector one winning when both are set.
+        let vector_icon_size = (metrics.font_size() + 1.0).min(18.0);
 
-        let gap = icon_galley.as_ref().map_or(0.0, |_| 6.0);
-        let icon_width = icon_galley
-            .as_ref()
-            .map_or(0.0, |galley| galley.rect.width());
+        let gap = if icon_galley.is_some() || self.vector_icon.is_some() {
+            6.0
+        } else {
+            0.0
+        };
+        let icon_width = self.vector_icon.map_or(0.0, |_| vector_icon_size).max(
+            icon_galley
+                .as_ref()
+                .map_or(0.0, |galley| galley.rect.width()),
+        );
         let padding = metrics.padding();
         let content_width = icon_width + gap + text_galley.rect.width();
         let desired_width = content_width + padding.x * 2.0;
@@ -156,9 +175,11 @@ impl Button<'_> {
                 .max(self.min_width)
                 .min(ui.max_rect().width().max(0.0))
         };
-        let icon_height = icon_galley
-            .as_ref()
-            .map_or(0.0, |galley| galley.rect.height());
+        let icon_height = self.vector_icon.map_or(0.0, |_| vector_icon_size).max(
+            icon_galley
+                .as_ref()
+                .map_or(0.0, |galley| galley.rect.height()),
+        );
         let height = metrics
             .height()
             .max(text_galley.rect.height().max(icon_height) + padding.y * 2.0);
@@ -216,7 +237,13 @@ impl Button<'_> {
             let text_pos = egui::pos2(x, center_y - text_galley.rect.height() * 0.5);
             painter.galley_with_override_text_color(text_pos, text_galley.clone(), visuals.icon);
             x += text_galley.rect.width() + gap;
-            if let Some((size, galley)) = icon_rect {
+            if let Some(icon) = self.vector_icon {
+                let icon_rect = egui::Rect::from_center_size(
+                    egui::pos2(x + vector_icon_size * 0.5, center_y),
+                    egui::vec2(vector_icon_size, vector_icon_size),
+                );
+                icon.paint(&painter, icon_rect, visuals.icon);
+            } else if let Some((size, galley)) = icon_rect {
                 painter.galley_with_override_text_color(
                     egui::pos2(x, center_y - size.y * 0.5),
                     galley,
@@ -224,7 +251,14 @@ impl Button<'_> {
                 );
             }
         } else {
-            if let Some((size, galley)) = icon_rect {
+            if let Some(icon) = self.vector_icon {
+                let icon_rect = egui::Rect::from_center_size(
+                    egui::pos2(x + vector_icon_size * 0.5, center_y),
+                    egui::vec2(vector_icon_size, vector_icon_size),
+                );
+                icon.paint(&painter, icon_rect, visuals.icon);
+                x += vector_icon_size + gap;
+            } else if let Some((size, galley)) = icon_rect {
                 painter.galley_with_override_text_color(
                     egui::pos2(x, center_y - size.y * 0.5),
                     galley,

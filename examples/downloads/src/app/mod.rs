@@ -28,6 +28,7 @@ use faseela_ui::{
     direction,
     extensions::{Extension, ExtensionRegistry},
     forms::{Select, TextField},
+    icons::Icon,
     lifecycle::{CloseDecision, Lifecycle, LifecyclePhase},
     menus::{Menu, MenuBar, MenuEntry, MenuItem},
     palette::{CommandPalette, PaletteItem},
@@ -37,7 +38,7 @@ use faseela_ui::{
     store::Store,
     theme,
     toasts::{Toast, ToastTone, Toasts},
-    widgets::{Card, EmptyState, SectionHeader},
+    widgets::{Badge, BadgeTone, Card, EmptyState, SectionHeader},
 };
 use std::time::Instant;
 
@@ -70,13 +71,14 @@ impl DownloadState {
         }
     }
 
-    fn icon(self) -> &'static str {
+    /// The vector icon for this state, painted in the row.
+    fn vector_icon(self) -> Icon {
         match self {
-            Self::Queued => "⏳",
-            Self::Downloading => "▶",
-            Self::Paused => "⏸",
-            Self::Completed => "✓",
-            Self::Cancelled => "✕",
+            Self::Queued => Icon::Clock,
+            Self::Downloading => Icon::Download,
+            Self::Paused => Icon::Pause,
+            Self::Completed => Icon::Check,
+            Self::Cancelled => Icon::Close,
         }
     }
 
@@ -145,6 +147,32 @@ impl Category {
             "p" => Self::Programs,
             "c" => Self::Compressed,
             _ => Self::General,
+        }
+    }
+
+    /// The vector icon for a file of this category.
+    pub fn icon(self) -> Icon {
+        match self {
+            Self::General => Icon::File,
+            Self::Video => Icon::Video,
+            Self::Music => Icon::Music,
+            Self::Documents => Icon::Document,
+            Self::Programs => Icon::App,
+            Self::Compressed => Icon::Archive,
+        }
+    }
+
+    /// The tile color for this category, like a file manager's file-type
+    /// colors: video violet, music green, documents blue, programs amber,
+    /// compressed gray.
+    pub fn color(self) -> egui::Color32 {
+        match self {
+            Self::General => egui::Color32::from_rgb(0x61, 0x61, 0x61),
+            Self::Video => egui::Color32::from_rgb(0x7C, 0x3A, 0xED),
+            Self::Music => egui::Color32::from_rgb(0x15, 0x80, 0x3D),
+            Self::Documents => egui::Color32::from_rgb(0x00, 0x67, 0xB8),
+            Self::Programs => egui::Color32::from_rgb(0xB4, 0x53, 0x09),
+            Self::Compressed => egui::Color32::from_rgb(0x6B, 0x72, 0x80),
         }
     }
 
@@ -406,6 +434,20 @@ impl DownloadFilter {
         }
     }
 
+    fn icon(self) -> Icon {
+        match self {
+            Self::All => Icon::List,
+            Self::Active => Icon::Play,
+            Self::Queued => Icon::Clock,
+            Self::Paused => Icon::Pause,
+            Self::Video => Icon::Video,
+            Self::Music => Icon::Music,
+            Self::Documents => Icon::Document,
+            Self::Programs => Icon::App,
+            Self::Compressed => Icon::Archive,
+        }
+    }
+
     fn matches(self, download: &Download) -> bool {
         match self {
             Self::All => true,
@@ -529,7 +571,11 @@ impl Extension<DownloadCommand> for StatsExtension {
     }
 
     fn sections(&self) -> Vec<ShellSection<'static>> {
-        vec![ShellSection::new("Statistics").id("statistics").icon("◐")]
+        vec![
+            ShellSection::new("Statistics")
+                .id("statistics")
+                .icon(Icon::Chart),
+        ]
     }
 
     fn render(&mut self, ui: &mut Ui, ctx: &mut AppContext<'_, DownloadCommand>) {
@@ -799,9 +845,13 @@ impl DownloadsApp {
 
     fn sections(&self) -> Vec<ShellSection<'static>> {
         let mut sections = vec![
-            ShellSection::new("Downloads").id("downloads").icon("↓"),
-            ShellSection::new("Finished").id("finished").icon("✓"),
-            ShellSection::new("About").id("about").icon("ℹ"),
+            ShellSection::new("Downloads")
+                .id("downloads")
+                .icon(Icon::Download),
+            ShellSection::new("Finished")
+                .id("finished")
+                .icon(Icon::Check),
+            ShellSection::new("About").id("about").icon(Icon::Info),
         ];
         sections.extend(self.extensions.sections());
         sections
@@ -957,7 +1007,7 @@ impl eframe::App for DownloadsApp {
             toasts,
         } = self;
         Shell::new("Faseela Downloads", &sections)
-            .subtitle("faseela-ui 0.17")
+            .subtitle("faseela-ui 0.18")
             .show(ui, shell, |ui, selected| match selected {
                 0 => downloads_section(
                     ui,
@@ -1377,25 +1427,47 @@ fn palette_items(downloads: &[Download]) -> Vec<PaletteItem> {
 /// glance, like IDM's.
 fn download_row(ui: &mut Ui, download: &Download, commands: &mut CommandBus<DownloadCommand>) {
     let tokens = theme::active_tokens(ui.ctx());
-    // Line one: state icon, filename, state label.
+    // Line one: the file-type tile, the state icon, the filename, the
+    // state and the category. The tile is a colored rounded square with
+    // the category's icon, like a file manager's file icons.
     ui.horizontal(|ui| {
-        ui.label(
-            RichText::new(download.state.icon())
-                .color(match download.state {
-                    DownloadState::Completed => tokens.success,
-                    DownloadState::Cancelled => tokens.error,
-                    DownloadState::Paused => tokens.warning,
-                    _ => tokens.secondary,
-                })
-                .strong(),
+        let (tile_rect, _) = ui.allocate_exact_size(egui::vec2(28.0, 28.0), egui::Sense::hover());
+        ui.painter().rect_filled(
+            tile_rect,
+            egui::CornerRadius::same(6),
+            download.category.color(),
+        );
+        download
+            .category
+            .icon()
+            .paint(ui.painter(), tile_rect.shrink(5.0), egui::Color32::WHITE);
+        download.state.vector_icon().show(
+            ui,
+            16.0,
+            match download.state {
+                DownloadState::Completed => tokens.success,
+                DownloadState::Cancelled => tokens.error,
+                DownloadState::Paused => tokens.warning,
+                _ => tokens.secondary,
+            },
         );
         ui.label(
             RichText::new(&download.filename)
                 .strong()
                 .color(tokens.text),
         );
-        ui.label(RichText::new(download.state.label()).color(tokens.muted_text));
-        ui.label(RichText::new(download.category.label()).color(tokens.muted_text));
+        Badge::new(
+            download.state.label(),
+            match download.state {
+                DownloadState::Completed => BadgeTone::Success,
+                DownloadState::Cancelled => BadgeTone::Error,
+                DownloadState::Paused => BadgeTone::Warning,
+                DownloadState::Downloading => BadgeTone::Primary,
+                DownloadState::Queued => BadgeTone::Neutral,
+            },
+        )
+        .show(ui);
+        Badge::new(download.category.label(), BadgeTone::Neutral).show(ui);
     });
     // Line two: the progress bar. The bar carries no text of its own:
     // egui draws ProgressBar text in the on-accent color, so it is
@@ -1425,6 +1497,7 @@ fn download_row(ui: &mut Ui, download: &Download, commands: &mut CommandBus<Down
             if Button::new("Delete")
                 .variant(ButtonVariant::Destructive)
                 .size(ControlSize::Small)
+                .icon_vector(Icon::Trash)
                 .id(Id::unique("downloads-delete").with(download.id))
                 .show(ui)
                 .clicked()
@@ -1434,6 +1507,7 @@ fn download_row(ui: &mut Ui, download: &Download, commands: &mut CommandBus<Down
             if Button::new("Details")
                 .variant(ButtonVariant::Outline)
                 .size(ControlSize::Small)
+                .icon_vector(Icon::Info)
                 .id(Id::unique("downloads-details").with(download.id))
                 .show(ui)
                 .clicked()
@@ -1445,6 +1519,7 @@ fn download_row(ui: &mut Ui, download: &Download, commands: &mut CommandBus<Down
                     if Button::new("Pause")
                         .variant(ButtonVariant::Primary)
                         .size(ControlSize::Small)
+                        .icon_vector(Icon::Pause)
                         .id(Id::unique("downloads-pause").with(download.id))
                         .show(ui)
                         .clicked()
@@ -1454,6 +1529,7 @@ fn download_row(ui: &mut Ui, download: &Download, commands: &mut CommandBus<Down
                     if Button::new("Cancel")
                         .variant(ButtonVariant::Ghost)
                         .size(ControlSize::Small)
+                        .icon_vector(Icon::Close)
                         .id(Id::unique("downloads-cancel").with(download.id))
                         .show(ui)
                         .clicked()
@@ -1465,6 +1541,7 @@ fn download_row(ui: &mut Ui, download: &Download, commands: &mut CommandBus<Down
                     if Button::new("Resume")
                         .variant(ButtonVariant::Primary)
                         .size(ControlSize::Small)
+                        .icon_vector(Icon::Play)
                         .id(Id::unique("downloads-resume").with(download.id))
                         .show(ui)
                         .clicked()
@@ -1474,6 +1551,7 @@ fn download_row(ui: &mut Ui, download: &Download, commands: &mut CommandBus<Down
                     if Button::new("Cancel")
                         .variant(ButtonVariant::Ghost)
                         .size(ControlSize::Small)
+                        .icon_vector(Icon::Close)
                         .id(Id::unique("downloads-cancel").with(download.id))
                         .show(ui)
                         .clicked()
@@ -1485,6 +1563,7 @@ fn download_row(ui: &mut Ui, download: &Download, commands: &mut CommandBus<Down
                     if Button::new("Cancel")
                         .variant(ButtonVariant::Ghost)
                         .size(ControlSize::Small)
+                        .icon_vector(Icon::Close)
                         .id(Id::unique("downloads-cancel").with(download.id))
                         .show(ui)
                         .clicked()
@@ -1496,6 +1575,7 @@ fn download_row(ui: &mut Ui, download: &Download, commands: &mut CommandBus<Down
                     if Button::new("Restart")
                         .variant(ButtonVariant::Primary)
                         .size(ControlSize::Small)
+                        .icon_vector(Icon::Refresh)
                         .id(Id::unique("downloads-restart").with(download.id))
                         .show(ui)
                         .clicked()
@@ -1524,6 +1604,7 @@ fn downloads_section(ui: &mut Ui, view: DownloadsViewState<'_>) {
         if Button::new("Add URL…")
             .variant(ButtonVariant::Primary)
             .size(ControlSize::Small)
+            .icon_vector(Icon::Plus)
             .id(Id::unique("downloads-add"))
             .show(ui)
             .clicked()
@@ -1533,6 +1614,7 @@ fn downloads_section(ui: &mut Ui, view: DownloadsViewState<'_>) {
         if Button::new("Pause all")
             .variant(ButtonVariant::Outline)
             .size(ControlSize::Small)
+            .icon_vector(Icon::Pause)
             .id(Id::unique("downloads-pause-all"))
             .show(ui)
             .clicked()
@@ -1542,6 +1624,7 @@ fn downloads_section(ui: &mut Ui, view: DownloadsViewState<'_>) {
         if Button::new("Resume all")
             .variant(ButtonVariant::Outline)
             .size(ControlSize::Small)
+            .icon_vector(Icon::Play)
             .id(Id::unique("downloads-resume-all"))
             .show(ui)
             .clicked()
@@ -1559,6 +1642,11 @@ fn downloads_section(ui: &mut Ui, view: DownloadsViewState<'_>) {
             ButtonVariant::Primary
         })
         .selected(*queue_running)
+        .icon_vector(if *queue_running {
+            Icon::Pause
+        } else {
+            Icon::Play
+        })
         .size(ControlSize::Small)
         .id(Id::unique("downloads-queue"))
         .show(ui)
@@ -1607,6 +1695,7 @@ fn downloads_section(ui: &mut Ui, view: DownloadsViewState<'_>) {
                     ButtonVariant::Ghost
                 })
                 .selected(selected)
+                .icon_vector(tab.icon())
                 .size(ControlSize::Small)
                 .id(Id::unique("downloads-filter").with(tab.label()))
                 .show(ui)
@@ -1697,6 +1786,7 @@ fn finished_section(
         if Button::new("Clear finished")
             .variant(ButtonVariant::Outline)
             .size(ControlSize::Small)
+            .icon_vector(Icon::Trash)
             .id(Id::unique("downloads-clear-finished"))
             .show(ui)
             .clicked()
@@ -1739,7 +1829,7 @@ fn about_section(ui: &mut Ui, download_count: usize, phase: LifecyclePhase) {
         ui.add_space(8.0);
         ui.label(
             RichText::new(format!(
-                "Built with faseela-ui 0.17 — Shell, Dialog, Toasts, Router, CommandBus, \
+                "Built with faseela-ui 0.18 — Shell, Dialog, Toasts, Router, CommandBus, \
                 Store, extensions, lifecycle, command palette, shortcuts, menus, forms, and theme. \
                 Active preset: {}. Direction: {}.",
                 theme::active_preset(ui.ctx()).label(),

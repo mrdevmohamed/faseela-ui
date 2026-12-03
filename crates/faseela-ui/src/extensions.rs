@@ -226,7 +226,9 @@ mod tests {
 
         fn sections(&self) -> Vec<ShellSection<'static>> {
             vec![
-                ShellSection::new("Recorded").id("recorded").icon("✎"),
+                ShellSection::new("Recorded")
+                    .id("recorded")
+                    .icon(crate::icons::Icon::Pencil),
                 ShellSection::new("Second").id("second"),
             ]
         }
