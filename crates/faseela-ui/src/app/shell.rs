@@ -31,8 +31,8 @@ pub struct ShellSection<'a> {
     pub id: &'a str,
     /// Visible label.
     pub label: &'a str,
-    /// Optional leading glyph, shown on the reading-start side.
-    pub icon: Option<&'a str>,
+    /// Optional leading icon, painted from the library's vector set.
+    pub icon: Option<crate::icons::Icon>,
 }
 
 impl<'a> ShellSection<'a> {
@@ -51,8 +51,9 @@ impl<'a> ShellSection<'a> {
         self
     }
 
-    /// Show a leading glyph, for example `"✎"` or `"⚙"`.
-    pub fn icon(mut self, icon: &'a str) -> Self {
+    /// Show a leading vector icon, for example [`Icon::Pencil`](crate::icons::Icon::Pencil)
+    /// or [`Icon::Settings`](crate::icons::Icon::Settings).
+    pub fn icon(mut self, icon: crate::icons::Icon) -> Self {
         self.icon = Some(icon);
         self
     }
@@ -394,7 +395,7 @@ impl<'a> Shell<'a> {
             .full_width()
             .id(Id::unique("faseela-shell-nav").with(section.id));
         if let Some(icon) = section.icon {
-            button = button.icon(icon);
+            button = button.icon_vector(icon);
         }
         button.show(ui)
     }

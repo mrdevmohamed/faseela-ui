@@ -22,6 +22,7 @@ use faseela_ui::{
     direction,
     extensions::{Extension, ExtensionRegistry},
     forms::{SearchField, TextField},
+    icons::Icon,
     lifecycle::{CloseDecision, Lifecycle, LifecyclePhase},
     menus::{Menu, MenuBar, MenuEntry, MenuItem},
     palette::{CommandPalette, PaletteItem},
@@ -220,7 +221,11 @@ impl Extension<TaskCommand> for ProgressExtension {
     }
 
     fn sections(&self) -> Vec<ShellSection<'static>> {
-        vec![ShellSection::new("Progress").id("progress").icon("◐")]
+        vec![
+            ShellSection::new("Progress")
+                .id("progress")
+                .icon(Icon::Chart),
+        ]
     }
 
     fn render(&mut self, ui: &mut Ui, ctx: &mut AppContext<'_, TaskCommand>) {
@@ -445,8 +450,8 @@ impl TasksApp {
 
     fn sections(&self) -> Vec<ShellSection<'static>> {
         let mut sections = vec![
-            ShellSection::new("Tasks").id("tasks").icon("✓"),
-            ShellSection::new("About").id("about").icon("ℹ"),
+            ShellSection::new("Tasks").id("tasks").icon(Icon::Check),
+            ShellSection::new("About").id("about").icon(Icon::Info),
         ];
         sections.extend(self.extensions.sections());
         sections
@@ -548,7 +553,7 @@ impl eframe::App for TasksApp {
             toasts,
         } = self;
         Shell::new("Faseela Tasks", &sections)
-            .subtitle("faseela-ui 0.15")
+            .subtitle("faseela-ui 0.18")
             .show(ui, shell, |ui, selected| match selected {
                 0 => tasks_section(
                     ui,
@@ -799,6 +804,7 @@ fn tasks_section(ui: &mut Ui, view: TasksView<'_>) {
         if Button::new("Add")
             .variant(ButtonVariant::Primary)
             .size(ControlSize::Small)
+            .icon_vector(Icon::Plus)
             .id(Id::unique("tasks-add"))
             .show(ui)
             .clicked()
@@ -850,6 +856,7 @@ fn tasks_section(ui: &mut Ui, view: TasksView<'_>) {
         if Button::new("Clear completed")
             .variant(ButtonVariant::Outline)
             .size(ControlSize::Small)
+            .icon_vector(Icon::Trash)
             .id(Id::unique("tasks-clear"))
             .show(ui)
             .clicked()
@@ -901,19 +908,18 @@ fn tasks_section(ui: &mut Ui, view: TasksView<'_>) {
                     if ui.checkbox(&mut checked, "").clicked() {
                         commands.dispatch(TaskCommand::Toggle(index));
                     }
-                    let label = if done {
-                        format!("✓ {title}")
-                    } else {
-                        title.clone()
-                    };
-                    if Button::new(label)
+                    let mut item = Button::new(title.clone())
                         .variant(if done {
                             ButtonVariant::Ghost
                         } else {
                             ButtonVariant::Outline
                         })
                         .size(ControlSize::Small)
-                        .full_width()
+                        .full_width();
+                    if done {
+                        item = item.icon_vector(Icon::Check);
+                    }
+                    if item
                         .id(Id::unique("tasks-item").with(index))
                         .show(ui)
                         .clicked()
@@ -923,21 +929,22 @@ fn tasks_section(ui: &mut Ui, view: TasksView<'_>) {
                 });
                 // Line two: priority, due-today, delete.
                 ui.horizontal(|ui| {
-                    let priority_label = match priority {
-                        Priority::High => "▲ High",
-                        Priority::Normal => "– Normal",
-                        Priority::Low => "▼ Low",
+                    let (priority_label, priority_icon) = match priority {
+                        Priority::High => ("High", Icon::ChevronUp),
+                        Priority::Normal => ("Normal", Icon::Minus),
+                        Priority::Low => ("Low", Icon::ChevronDown),
                     };
                     if Button::new(priority_label)
                         .variant(ButtonVariant::Ghost)
                         .size(ControlSize::Small)
+                        .icon_vector(priority_icon)
                         .id(Id::unique("tasks-priority").with(index))
                         .show(ui)
                         .clicked()
                     {
                         commands.dispatch(TaskCommand::CyclePriority(index));
                     }
-                    if Button::new(if due_today { "★ Today" } else { "☆ Today" })
+                    if Button::new("Today")
                         .variant(if due_today {
                             ButtonVariant::Primary
                         } else {
@@ -945,6 +952,7 @@ fn tasks_section(ui: &mut Ui, view: TasksView<'_>) {
                         })
                         .selected(due_today)
                         .size(ControlSize::Small)
+                        .icon_vector(Icon::Star)
                         .id(Id::unique("tasks-today").with(index))
                         .show(ui)
                         .clicked()
@@ -954,6 +962,7 @@ fn tasks_section(ui: &mut Ui, view: TasksView<'_>) {
                     if Button::new("Delete")
                         .variant(ButtonVariant::Destructive)
                         .size(ControlSize::Small)
+                        .icon_vector(Icon::Trash)
                         .id(Id::unique("tasks-delete").with(index))
                         .show(ui)
                         .clicked()
@@ -984,7 +993,7 @@ fn about_section(ui: &mut Ui, task_count: usize, phase: LifecyclePhase) {
         ui.add_space(8.0);
         ui.label(
             RichText::new(format!(
-                "Built with faseela-ui 0.15 — Shell, Dialog, Toasts, Router, CommandBus, \
+                "Built with faseela-ui 0.18 — Shell, Dialog, Toasts, Router, CommandBus, \
                 Store, extensions, lifecycle, command palette, shortcuts, menus, forms, and theme. \
                 Active preset: {}. Direction: {}.",
                 theme::active_preset(ui.ctx()).label(),

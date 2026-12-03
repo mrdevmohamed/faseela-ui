@@ -113,9 +113,9 @@ misrepresented; see [Arabic support](arabic-support.md) for upstream feasibility
 
 Automated evidence in this checkout:
 
-- 190 library unit tests, 13 public-API interaction/accessibility/Unicode integration tests, 31
+- 193 library unit tests, 13 public-API interaction/accessibility/Unicode integration tests, 31
   rustdoc examples, 3 notes-example tests, 4 tasks-example tests, 6 terminal-example tests,
-  8 downloads-example tests, and 14 showcase tests.
+  8 downloads-example tests, and 14 showcase tests (272 total).
 - Automated interaction events cover pointer and keyboard behavior, AccessKit node state, popup
   selection/dismissal, clipboard text and IME commit in egui's test harness. This does not assert
   native window-system focus behavior or native screen-reader announcements.
@@ -159,6 +159,14 @@ the basic browser captures are uploaded as an artifact; run IDs are available fr
 branch is pushed.
 
 ## Changes and compatibility
+
+Version `0.18.0` adds a built-in vector icon set (`faseela_ui::icons::Icon`, 33 icons painted
+with egui shapes — no assets, no new dependency), `Button::icon_vector`, and vector icons on
+`ShellSection`; the four example apps now use them everywhere their emoji glyphs were, with
+colored file-type tiles and status badges in the downloads rows, so the apps look like real
+applications instead of button-and-text demos. **Breaking:** `ShellSection::icon` now takes an
+`Icon` instead of a text glyph. The showcase has a new Icons card with the whole set. No other
+breaking change.
 
 Version `0.17.0` adds a fourth complete example application,
 `examples/downloads`: a download manager in the style of Internet

@@ -25,6 +25,7 @@ use faseela_ui::{
     dock::{DockSide, DockState},
     extensions::{Extension, ExtensionRegistry},
     forms::{SearchField, TextField},
+    icons::Icon,
     lifecycle::{CloseDecision, Lifecycle, LifecyclePhase},
     menus::{Menu, MenuBar, MenuEntry, MenuItem},
     palette::{CommandPalette, PaletteItem},
@@ -128,7 +129,7 @@ impl Extension<NoteCommand> for StatsExtension {
     }
 
     fn sections(&self) -> Vec<ShellSection<'static>> {
-        vec![ShellSection::new("Stats").id("stats").icon("Σ")]
+        vec![ShellSection::new("Stats").id("stats").icon(Icon::Chart)]
     }
 
     fn render(&mut self, ui: &mut Ui, ctx: &mut AppContext<'_, NoteCommand>) {
@@ -370,8 +371,8 @@ impl NotesApp {
 
     fn sections(&self) -> Vec<ShellSection<'static>> {
         let mut sections = vec![
-            ShellSection::new("Notes").id("notes").icon("✎"),
-            ShellSection::new("About").id("about").icon("ℹ"),
+            ShellSection::new("Notes").id("notes").icon(Icon::Pencil),
+            ShellSection::new("About").id("about").icon(Icon::Info),
         ];
         sections.extend(self.extensions.sections());
         sections
@@ -479,7 +480,7 @@ impl eframe::App for NotesApp {
             toasts,
         } = self;
         Shell::new("Faseela Notes", &sections)
-            .subtitle("faseela-ui 0.10")
+            .subtitle("faseela-ui 0.18")
             .show(ui, shell, |ui, selected| match selected {
                 0 => notes_section(
                     ui,
@@ -738,6 +739,7 @@ fn notes_section(ui: &mut Ui, view: NotesView<'_>) {
         if Button::new("New note")
             .variant(ButtonVariant::Primary)
             .size(ControlSize::Small)
+            .icon_vector(Icon::Plus)
             .id(Id::unique("notes-new"))
             .show(ui)
             .clicked()
@@ -747,6 +749,7 @@ fn notes_section(ui: &mut Ui, view: NotesView<'_>) {
         if Button::new("Commands ⌘K")
             .variant(ButtonVariant::Outline)
             .size(ControlSize::Small)
+            .icon_vector(Icon::Search)
             .id(Id::unique("notes-palette"))
             .show(ui)
             .clicked()
@@ -821,9 +824,10 @@ fn notes_section(ui: &mut Ui, view: NotesView<'_>) {
                 return;
             }
             Card::new().show(ui, |ui| {
-                if Button::new("← All notes")
+                if Button::new("All notes")
                     .variant(ButtonVariant::Ghost)
                     .size(ControlSize::Small)
+                    .icon_vector(Icon::ChevronLeft)
                     .id(Id::unique("notes-back"))
                     .show(ui)
                     .clicked()
@@ -847,6 +851,7 @@ fn notes_section(ui: &mut Ui, view: NotesView<'_>) {
                     if Button::new("Save")
                         .variant(ButtonVariant::Primary)
                         .size(ControlSize::Small)
+                        .icon_vector(Icon::Check)
                         .id(Id::unique("notes-save"))
                         .show(ui)
                         .clicked()
@@ -856,6 +861,7 @@ fn notes_section(ui: &mut Ui, view: NotesView<'_>) {
                     if Button::new("Delete")
                         .variant(ButtonVariant::Destructive)
                         .size(ControlSize::Small)
+                        .icon_vector(Icon::Trash)
                         .id(Id::unique("notes-delete"))
                         .show(ui)
                         .clicked()
@@ -887,7 +893,7 @@ fn about_section(ui: &mut Ui, note_count: usize, phase: LifecyclePhase) {
         ui.add_space(8.0);
         ui.label(
             RichText::new(format!(
-                "Built with faseela-ui 0.10 — Shell, Dialog, Toasts, Router, CommandBus, \
+                "Built with faseela-ui 0.18 — Shell, Dialog, Toasts, Router, CommandBus, \
                 Store, extensions, docking, lifecycle, command palette, shortcuts, menus, forms, and theme. \
                 Active preset: {}. Direction: {}.",
                 theme::active_preset(ui.ctx()).label(),
