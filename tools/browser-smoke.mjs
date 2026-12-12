@@ -459,5 +459,8 @@ try {
   }
   server.closeAllConnections();
   await new Promise((resolve) => server.close(resolve));
-  await rm(profile, { recursive: true, force: true });
+  // Chrome's child processes can keep writing the profile for a moment
+  // after the main process exits; retry instead of failing the run with
+  // ENOTEMPTY on cleanup.
+  await rm(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 }

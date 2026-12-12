@@ -39,7 +39,7 @@ fn settings_decode_ignores_unknown_fields_and_values() {
     assert_eq!(
         AppSettings::decode("theme=banana;direction=rtl;future=1"),
         AppSettings {
-            theme: ThemePreset::Light,
+            theme: ThemePreset::FaseelaDark,
             rtl: true,
         }
     );
@@ -112,7 +112,7 @@ fn shell_footer_controls_do_not_overlap() {
     // Select and the direction Switch in a bottom-up layout, but both
     // widgets render in a vertical child Ui, and a vertical child
     // inside a bottom-up parent is placed at the top instead of
-    // stacking from the bottom (egui 0.37) — so "Theme", the "Light"
+    // stacking from the bottom (egui 0.37) — so "Theme", the theme
     // dropdown, and "Right to left" overlapped.
     let ctx = Context::default();
     let mut state = ShellState::default();
@@ -136,7 +136,7 @@ fn shell_footer_controls_do_not_overlap() {
             .unwrap_or_else(|| panic!("no painted text {needle:?}; found: {texts:?}"))
     };
     let theme = find("Theme");
-    let light = find("Light");
+    let light = find("Faseela Dark");
     let rtl = find("Right to left");
     assert!(
         theme.bottom() <= light.top(),

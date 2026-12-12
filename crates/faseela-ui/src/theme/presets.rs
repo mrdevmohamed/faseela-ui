@@ -7,10 +7,11 @@ use egui::Color32;
 /// Lapis blue and gold from the Faseela brand kit (`BRAND.md` in the distro):
 /// lapis `#0F196C`, lapis deep `#0A1248`, cream `#F4EBD3`, gold `#EBC156`.
 /// These constants are the brand identity and stay stable. The built-in
-/// presets do not use them as fills: the default themes follow the platform
-/// look (neutral grays with a standard blue accent, like a normal Windows or
-/// macOS app), and applications that want the branded look can build a
-/// custom preset from these constants instead.
+/// presets deliberately do not use them: UI colors follow macOS instead
+/// (white window and system greys in light, dark greys in dark, macOS blue
+/// accent), and the brand identity lives in the logo and wallpaper.
+/// Applications that want the branded look can build a custom preset from
+/// these constants.
 pub mod palette {
     use egui::Color32;
 
@@ -29,11 +30,11 @@ pub mod palette {
 /// Built-in appearance presets exposed by the shared UI.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ThemePreset {
+    /// The default preset: macOS-style dark greys with a blue accent.
+    #[default]
     FaseelaDark,
     Midnight,
     Forest,
-    /// The default preset: the light platform look.
-    #[default]
     Light,
 }
 
@@ -58,7 +59,7 @@ impl ThemePreset {
             1 => Self::Midnight,
             2 => Self::Forest,
             3 => Self::Light,
-            _ => Self::Light,
+            _ => Self::FaseelaDark,
         }
     }
 
@@ -92,126 +93,138 @@ impl ThemePreset {
     }
 
     /// Complete semantic token set for this preset.
+    ///
+    /// Colors follow macOS: the accent is macOS blue, dark surfaces are the
+    /// macOS dark greys, and the light preset is a white window over
+    /// `systemGray6` surfaces. A few literal macOS values are adjusted
+    /// minimally so every text-bearing token keeps WCAG AA contrast:
+    /// macOS blue `#007AFF` / `#0A84FF` under white text is only about
+    /// 4:1 / 3.6:1, so the fills use Apple's button blue `#0071E3` in
+    /// light and a deepened `#0A6FF8` in dark; link text uses `#0066CC`
+    /// in light and `#409CFF` in dark; secondary-label greys are darkened
+    /// (light) or composited (dark) to stay readable; and the status
+    /// colors are the accessible end of their macOS families.
     pub const fn tokens(self) -> ThemeTokens {
         match self {
             Self::FaseelaDark => ThemeTokens {
-                // The default dark theme looks like a normal app (Windows
-                // dark mode): neutral grays with a standard light-blue
-                // accent. No brand color fills the window; the brand
-                // identity lives in `palette` for apps that want it.
-                background: Color32::from_rgb(0x20, 0x20, 0x20),
-                surface: Color32::from_rgb(0x2B, 0x2B, 0x2B),
-                elevated_surface: Color32::from_rgb(0x32, 0x32, 0x32),
-                primary: Color32::from_rgb(0x60, 0xCD, 0xFF),
-                secondary: Color32::from_rgb(0x9C, 0xD2, 0xFF),
-                accent: Color32::from_rgb(0x60, 0xCD, 0xFF),
-                text: Color32::from_rgb(0xF3, 0xF3, 0xF3),
-                muted_text: Color32::from_rgb(0xA6, 0xA6, 0xA6),
-                border: Color32::from_rgb(0x3A, 0x3A, 0x3A),
-                control_border: Color32::from_rgb(0x8A, 0x8A, 0x8A),
-                selection: Color32::from_rgb(0x60, 0xCD, 0xFF),
-                hover: Color32::from_rgb(0x33, 0x33, 0x33),
-                active: Color32::from_rgb(0x60, 0xCD, 0xFF),
-                disabled: Color32::from_rgb(0x2A, 0x2A, 0x2A),
-                disabled_text: Color32::from_rgb(0x7A, 0x7A, 0x7A),
-                focus: Color32::from_rgb(0x60, 0xCD, 0xFF),
-                error: Color32::from_rgb(0xFF, 0x8A, 0x97),
-                warning: Color32::from_rgb(0xFF, 0xC8, 0x3D),
-                success: Color32::from_rgb(0x6C, 0xCB, 0x7A),
-                on_primary: Color32::from_rgb(0x0B, 0x15, 0x26),
-                on_secondary: Color32::from_rgb(0x0B, 0x15, 0x26),
-                on_accent: Color32::from_rgb(0x0B, 0x15, 0x26),
-                on_success: Color32::from_rgb(0x06, 0x17, 0x0E),
-                on_warning: Color32::from_rgb(0x1D, 0x20, 0x30),
-                on_error: Color32::from_rgb(0x26, 0x09, 0x0C),
+                // macOS dark: `#1E1E1E` window, raised surfaces up to
+                // systemGray5 `#2C2C2E`, white primary text, secondary
+                // label grey, and the blue accent deepened just enough
+                // for white text on it to reach AA.
+                background: Color32::from_rgb(0x1E, 0x1E, 0x1E),
+                surface: Color32::from_rgb(0x24, 0x24, 0x26),
+                elevated_surface: Color32::from_rgb(0x2C, 0x2C, 0x2E),
+                primary: Color32::from_rgb(0x0A, 0x6F, 0xF8),
+                secondary: Color32::from_rgb(0x40, 0x9C, 0xFF),
+                accent: Color32::from_rgb(0x0A, 0x6F, 0xF8),
+                text: Color32::from_rgb(0xFF, 0xFF, 0xFF),
+                muted_text: Color32::from_rgb(0x99, 0x99, 0x9F),
+                border: Color32::from_rgb(0x38, 0x38, 0x3A),
+                control_border: Color32::from_rgb(0x7C, 0x7C, 0x80),
+                selection: Color32::from_rgb(0x0A, 0x6F, 0xF8),
+                hover: Color32::from_rgb(0x2E, 0x2E, 0x30),
+                active: Color32::from_rgb(0x0A, 0x6F, 0xF8),
+                disabled: Color32::from_rgb(0x24, 0x24, 0x26),
+                disabled_text: Color32::from_rgb(0x8E, 0x8E, 0x93),
+                focus: Color32::from_rgb(0x0A, 0x6F, 0xF8),
+                error: Color32::from_rgb(0xFF, 0x69, 0x61),
+                warning: Color32::from_rgb(0xFF, 0x9F, 0x0A),
+                success: Color32::from_rgb(0x30, 0xD1, 0x58),
+                on_primary: Color32::from_rgb(0xFF, 0xFF, 0xFF),
+                on_secondary: Color32::from_rgb(0x0B, 0x15, 0x20),
+                on_accent: Color32::from_rgb(0xFF, 0xFF, 0xFF),
+                on_success: Color32::from_rgb(0x0E, 0x1A, 0x12),
+                on_warning: Color32::from_rgb(0x24, 0x1A, 0x05),
+                on_error: Color32::from_rgb(0x2A, 0x0E, 0x11),
             },
             Self::Midnight => ThemeTokens {
-                background: Color32::from_rgb(0x0E, 0x12, 0x1F),
-                surface: Color32::from_rgb(0x16, 0x1B, 0x2C),
-                elevated_surface: Color32::from_rgb(0x20, 0x26, 0x37),
-                primary: Color32::from_rgb(0x68, 0x75, 0xD9),
-                secondary: Color32::from_rgb(0xC0, 0xC7, 0xFF),
-                accent: Color32::from_rgb(0xE7, 0xB9, 0x6A),
-                text: Color32::from_rgb(0xEA, 0xED, 0xFF),
-                muted_text: Color32::from_rgb(0xA9, 0xB2, 0xD0),
-                border: Color32::from_rgb(0x33, 0x3A, 0x52),
-                control_border: Color32::from_rgb(0x74, 0x7F, 0xA8),
-                selection: Color32::from_rgb(0x68, 0x75, 0xD9),
-                hover: Color32::from_rgb(0x2A, 0x30, 0x49),
-                active: Color32::from_rgb(0x68, 0x75, 0xD9),
-                disabled: Color32::from_rgb(0x2A, 0x30, 0x49),
-                disabled_text: Color32::from_rgb(0x8E, 0x98, 0xB8),
-                focus: Color32::from_rgb(0xC0, 0xC7, 0xFF),
-                error: Color32::from_rgb(0xFF, 0x8A, 0x97),
-                warning: Color32::from_rgb(0xE7, 0xB9, 0x6A),
-                success: Color32::from_rgb(0x63, 0xC9, 0x94),
-                on_primary: Color32::from_rgb(0x0A, 0x0D, 0x18),
-                on_secondary: Color32::from_rgb(0x10, 0x14, 0x26),
-                on_accent: Color32::from_rgb(0x1D, 0x20, 0x30),
-                on_success: Color32::from_rgb(0x06, 0x17, 0x0E),
-                on_warning: Color32::from_rgb(0x1D, 0x20, 0x30),
-                on_error: Color32::from_rgb(0x26, 0x09, 0x0C),
+                // The macOS dark greys with a barely-there cool cast,
+                // for people who prefer a slightly blue-grey dark. The
+                // accent stays macOS blue.
+                background: Color32::from_rgb(0x1C, 0x1F, 0x24),
+                surface: Color32::from_rgb(0x23, 0x27, 0x2E),
+                elevated_surface: Color32::from_rgb(0x28, 0x2C, 0x34),
+                primary: Color32::from_rgb(0x0A, 0x6F, 0xF8),
+                secondary: Color32::from_rgb(0x40, 0x9C, 0xFF),
+                accent: Color32::from_rgb(0x0A, 0x6F, 0xF8),
+                text: Color32::from_rgb(0xF2, 0xF5, 0xF9),
+                muted_text: Color32::from_rgb(0x9A, 0xA3, 0xB0),
+                border: Color32::from_rgb(0x36, 0x3B, 0x44),
+                control_border: Color32::from_rgb(0x7E, 0x87, 0x94),
+                selection: Color32::from_rgb(0x0A, 0x6F, 0xF8),
+                hover: Color32::from_rgb(0x2A, 0x2F, 0x38),
+                active: Color32::from_rgb(0x0A, 0x6F, 0xF8),
+                disabled: Color32::from_rgb(0x23, 0x27, 0x2E),
+                disabled_text: Color32::from_rgb(0x8E, 0x97, 0xA3),
+                focus: Color32::from_rgb(0x0A, 0x6F, 0xF8),
+                error: Color32::from_rgb(0xFF, 0x69, 0x61),
+                warning: Color32::from_rgb(0xFF, 0x9F, 0x0A),
+                success: Color32::from_rgb(0x30, 0xD1, 0x58),
+                on_primary: Color32::from_rgb(0xFF, 0xFF, 0xFF),
+                on_secondary: Color32::from_rgb(0x0B, 0x15, 0x20),
+                on_accent: Color32::from_rgb(0xFF, 0xFF, 0xFF),
+                on_success: Color32::from_rgb(0x0E, 0x1A, 0x12),
+                on_warning: Color32::from_rgb(0x24, 0x1A, 0x05),
+                on_error: Color32::from_rgb(0x2A, 0x0E, 0x11),
             },
             Self::Forest => ThemeTokens {
-                // Same rule as the dark preset: a desaturated green-black
-                // base, with the green kept for actions and selection.
-                background: Color32::from_rgb(0x0C, 0x18, 0x11),
-                surface: Color32::from_rgb(0x12, 0x20, 0x19),
-                elevated_surface: Color32::from_rgb(0x1B, 0x2F, 0x23),
-                // Slightly lifted from #3D8B62 so indicators reach 3:1 on elevated surfaces.
-                primary: Color32::from_rgb(0x46, 0x99, 0x6C),
-                secondary: Color32::from_rgb(0xB6, 0xE3, 0xC3),
-                accent: Color32::from_rgb(0xE6, 0xC4, 0x6A),
-                text: Color32::from_rgb(0xE9, 0xF2, 0xEB),
-                muted_text: Color32::from_rgb(0xAE, 0xC9, 0xB6),
-                border: Color32::from_rgb(0x2A, 0x42, 0x34),
-                control_border: Color32::from_rgb(0x6E, 0x9A, 0x7E),
-                selection: Color32::from_rgb(0x46, 0x99, 0x6C),
-                hover: Color32::from_rgb(0x24, 0x3D, 0x2D),
-                active: Color32::from_rgb(0x46, 0x99, 0x6C),
-                disabled: Color32::from_rgb(0x22, 0x38, 0x2A),
-                disabled_text: Color32::from_rgb(0x91, 0xAC, 0x9B),
-                focus: Color32::from_rgb(0xB6, 0xE3, 0xC3),
-                error: Color32::from_rgb(0xF3, 0x8B, 0x8B),
-                warning: Color32::from_rgb(0xE6, 0xC4, 0x6A),
-                success: Color32::from_rgb(0x5A, 0xAE, 0x7E),
-                on_primary: Color32::from_rgb(0x06, 0x12, 0x0E),
-                on_secondary: Color32::from_rgb(0x10, 0x24, 0x1C),
-                on_accent: Color32::from_rgb(0x1D, 0x2B, 0x23),
-                on_success: Color32::from_rgb(0x06, 0x12, 0x0E),
-                on_warning: Color32::from_rgb(0x1D, 0x2B, 0x23),
-                on_error: Color32::from_rgb(0x26, 0x09, 0x0C),
+                // The macOS dark greys with a barely-there green cast;
+                // the tint stays in the surfaces, not the accent.
+                background: Color32::from_rgb(0x1C, 0x21, 0x1D),
+                surface: Color32::from_rgb(0x23, 0x29, 0x24),
+                elevated_surface: Color32::from_rgb(0x27, 0x2E, 0x28),
+                primary: Color32::from_rgb(0x0A, 0x6F, 0xF8),
+                secondary: Color32::from_rgb(0x40, 0x9C, 0xFF),
+                accent: Color32::from_rgb(0x0A, 0x6F, 0xF8),
+                text: Color32::from_rgb(0xF2, 0xF7, 0xF3),
+                muted_text: Color32::from_rgb(0x9D, 0xAB, 0x9F),
+                border: Color32::from_rgb(0x37, 0x41, 0x39),
+                control_border: Color32::from_rgb(0x7F, 0x8D, 0x83),
+                selection: Color32::from_rgb(0x0A, 0x6F, 0xF8),
+                hover: Color32::from_rgb(0x2B, 0x33, 0x2C),
+                active: Color32::from_rgb(0x0A, 0x6F, 0xF8),
+                disabled: Color32::from_rgb(0x23, 0x29, 0x24),
+                disabled_text: Color32::from_rgb(0x8E, 0x9A, 0x90),
+                focus: Color32::from_rgb(0x0A, 0x6F, 0xF8),
+                error: Color32::from_rgb(0xFF, 0x69, 0x61),
+                warning: Color32::from_rgb(0xFF, 0x9F, 0x0A),
+                success: Color32::from_rgb(0x30, 0xD1, 0x58),
+                on_primary: Color32::from_rgb(0xFF, 0xFF, 0xFF),
+                on_secondary: Color32::from_rgb(0x0B, 0x15, 0x20),
+                on_accent: Color32::from_rgb(0xFF, 0xFF, 0xFF),
+                on_success: Color32::from_rgb(0x0E, 0x1A, 0x12),
+                on_warning: Color32::from_rgb(0x24, 0x1A, 0x05),
+                on_error: Color32::from_rgb(0x2A, 0x0E, 0x11),
             },
             Self::Light => ThemeTokens {
-                // The default light theme looks like a normal app (Windows
-                // light mode): a light-gray page, white cards, near-black
-                // text, and a standard Windows-blue accent.
-                background: Color32::from_rgb(0xF3, 0xF3, 0xF3),
-                surface: Color32::from_rgb(0xFF, 0xFF, 0xFF),
-                elevated_surface: Color32::from_rgb(0xF9, 0xF9, 0xF9),
-                primary: Color32::from_rgb(0x00, 0x67, 0xB8),
-                secondary: Color32::from_rgb(0x00, 0x5A, 0x9E),
-                accent: Color32::from_rgb(0x00, 0x67, 0xB8),
-                text: Color32::from_rgb(0x1B, 0x1B, 0x1B),
-                muted_text: Color32::from_rgb(0x61, 0x61, 0x61),
-                border: Color32::from_rgb(0xE0, 0xE0, 0xE0),
-                control_border: Color32::from_rgb(0x8A, 0x8A, 0x8A),
-                selection: Color32::from_rgb(0x00, 0x67, 0xB8),
-                hover: Color32::from_rgb(0xEA, 0xEA, 0xEA),
-                active: Color32::from_rgb(0x00, 0x67, 0xB8),
-                disabled: Color32::from_rgb(0xF0, 0xF0, 0xF0),
-                disabled_text: Color32::from_rgb(0x8A, 0x8A, 0x8A),
-                focus: Color32::from_rgb(0x00, 0x67, 0xB8),
-                error: Color32::from_rgb(0xB0, 0x00, 0x20),
-                warning: Color32::from_rgb(0x8F, 0x5C, 0x00),
-                // Darkened from #237A50 so status text stays above 4.5:1 on light gray.
-                success: Color32::from_rgb(0x1F, 0x6B, 0x45),
-                on_primary: Color32::WHITE,
-                on_secondary: Color32::WHITE,
-                on_accent: Color32::WHITE,
-                on_success: Color32::WHITE,
-                on_warning: Color32::WHITE,
-                on_error: Color32::WHITE,
+                // macOS light: white window, systemGray6 `#F2F2F7`
+                // surfaces, `#1D1D1F` primary text, and Apple's button
+                // blue `#0071E3` so white text on the accent reaches AA.
+                background: Color32::from_rgb(0xFF, 0xFF, 0xFF),
+                surface: Color32::from_rgb(0xF2, 0xF2, 0xF7),
+                elevated_surface: Color32::from_rgb(0xFF, 0xFF, 0xFF),
+                primary: Color32::from_rgb(0x00, 0x71, 0xE3),
+                secondary: Color32::from_rgb(0x00, 0x66, 0xCC),
+                accent: Color32::from_rgb(0x00, 0x71, 0xE3),
+                text: Color32::from_rgb(0x1D, 0x1D, 0x1F),
+                muted_text: Color32::from_rgb(0x6E, 0x6E, 0x73),
+                border: Color32::from_rgb(0xD1, 0xD1, 0xD6),
+                control_border: Color32::from_rgb(0x86, 0x86, 0x8B),
+                selection: Color32::from_rgb(0x00, 0x71, 0xE3),
+                hover: Color32::from_rgb(0xE9, 0xE9, 0xEE),
+                active: Color32::from_rgb(0x00, 0x71, 0xE3),
+                disabled: Color32::from_rgb(0xF2, 0xF2, 0xF7),
+                disabled_text: Color32::from_rgb(0x86, 0x86, 0x8B),
+                focus: Color32::from_rgb(0x00, 0x71, 0xE3),
+                error: Color32::from_rgb(0xD7, 0x00, 0x15),
+                warning: Color32::from_rgb(0xB2, 0x50, 0x00),
+                success: Color32::from_rgb(0x1F, 0x7A, 0x33),
+                on_primary: Color32::from_rgb(0xFF, 0xFF, 0xFF),
+                on_secondary: Color32::from_rgb(0xFF, 0xFF, 0xFF),
+                on_accent: Color32::from_rgb(0xFF, 0xFF, 0xFF),
+                on_success: Color32::from_rgb(0xFF, 0xFF, 0xFF),
+                on_warning: Color32::from_rgb(0xFF, 0xFF, 0xFF),
+                on_error: Color32::from_rgb(0xFF, 0xFF, 0xFF),
             },
         }
     }

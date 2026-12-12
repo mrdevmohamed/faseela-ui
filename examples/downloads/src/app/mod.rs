@@ -1007,7 +1007,7 @@ impl eframe::App for DownloadsApp {
             toasts,
         } = self;
         Shell::new("Faseela Downloads", &sections)
-            .subtitle("faseela-ui 0.18")
+            .subtitle("faseela-ui 0.19")
             .show(ui, shell, |ui, selected| match selected {
                 0 => downloads_section(
                     ui,
@@ -1829,7 +1829,7 @@ fn about_section(ui: &mut Ui, download_count: usize, phase: LifecyclePhase) {
         ui.add_space(8.0);
         ui.label(
             RichText::new(format!(
-                "Built with faseela-ui 0.18 — Shell, Dialog, Toasts, Router, CommandBus, \
+                "Built with faseela-ui 0.19 — Shell, Dialog, Toasts, Router, CommandBus, \
                 Store, extensions, lifecycle, command palette, shortcuts, menus, forms, and theme. \
                 Active preset: {}. Direction: {}.",
                 theme::active_preset(ui.ctx()).label(),
