@@ -271,10 +271,30 @@ pub fn toolbar_response(ui: &mut Ui, id: Id, items: &[ToolbarItem<'_>]) -> Toolb
                 Sense::hover()
             },
         );
+        // Shift the fill away from the foreground's luminance so the
+        // label stays readable in every state (white-on-blue included).
+        let foreground_is_darker = theme::relative_luminance(tokens.on_primary)
+            < theme::relative_luminance(tokens.primary);
         let trigger_fill = if trigger.is_pointer_button_down_on() {
-            theme::blend(tokens.primary, Color32::BLACK, 0.13)
+            theme::blend(
+                tokens.primary,
+                if foreground_is_darker {
+                    Color32::WHITE
+                } else {
+                    Color32::BLACK
+                },
+                0.13,
+            )
         } else if trigger.hovered() || trigger.has_focus() {
-            theme::blend(tokens.primary, Color32::WHITE, 0.08)
+            theme::blend(
+                tokens.primary,
+                if foreground_is_darker {
+                    Color32::WHITE
+                } else {
+                    Color32::BLACK
+                },
+                0.08,
+            )
         } else {
             tokens.primary
         };

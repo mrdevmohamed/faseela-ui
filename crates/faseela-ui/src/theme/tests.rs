@@ -7,13 +7,12 @@ fn applies_faseela_palette() {
     apply_dark(&ctx);
     let tokens = ThemePreset::FaseelaDark.tokens();
     let visuals = ctx.style_of(Theme::Dark).visuals.clone();
-    // The brand colors stay stable, but the built-in themes are
-    // comfortable neutrals — no brand color fills the window. The
-    // branded look is available from `palette` for applications that
-    // build it.
+    // The brand colors stay stable, but the built-in themes follow
+    // macOS — no brand color fills the window. The branded look is
+    // available from `palette` for applications that build it.
     assert_eq!(palette::BACKGROUND, Color32::from_rgb(0x0A, 0x12, 0x48));
     assert_eq!(palette::PRIMARY, Color32::from_rgb(0xEB, 0xC1, 0x56));
-    assert_eq!(tokens.background, Color32::from_rgb(0x11, 0x12, 0x14));
+    assert_eq!(tokens.background, Color32::from_rgb(0x1E, 0x1E, 0x1E));
     assert_eq!(visuals.panel_fill, tokens.background);
     assert_eq!(visuals.selection.bg_fill, tokens.selection);
     assert_eq!(
@@ -28,15 +27,15 @@ fn light_preset_uses_light_visuals_and_background() {
     let ctx = Context::default();
     apply_preset(&ctx, ThemePreset::Light);
     let visuals = ctx.style_of(Theme::Light).visuals.clone();
-    // White-based light theme: white page, very light grey surfaces.
+    // macOS light theme: white window, systemGray6 surfaces.
     assert_eq!(visuals.panel_fill, Color32::WHITE);
     assert_eq!(
         visuals.widgets.noninteractive.bg_fill,
-        Color32::from_rgb(0xF7, 0xF7, 0xF8)
+        Color32::from_rgb(0xF2, 0xF2, 0xF7)
     );
     assert_eq!(
         visuals.widgets.inactive.fg_stroke.color,
-        Color32::from_rgb(0x1B, 0x1D, 0x20)
+        Color32::from_rgb(0x1D, 0x1D, 0x1F)
     );
     assert_eq!(
         visuals.widgets.hovered.bg_fill,
@@ -255,7 +254,7 @@ fn light_preset_is_a_light_palette_not_a_dark_background() {
 #[test]
 fn active_tokens_follow_the_last_applied_preset() {
     let ctx = Context::default();
-    // The default preset is the comfortable black/grey dark theme.
+    // The default preset is the macOS-style dark theme.
     assert_eq!(active_preset(&ctx), ThemePreset::FaseelaDark);
     assert_eq!(active_tokens(&ctx), ThemePreset::FaseelaDark.tokens());
 

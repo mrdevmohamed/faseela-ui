@@ -6,8 +6,8 @@ and persistence.
 
 - **Stack:** Rust 2024, MSRV 1.95, egui/eframe 0.37, native and WebAssembly.
 - **Themes:** four presets backed by one semantic token set, including explicit `on_*` foreground
-  tokens and measured WCAG contrast. The default themes follow the platform look — neutral grays
-  with a standard blue accent, like a normal Windows or macOS app. The Faseela brand colors
+  tokens and measured WCAG contrast. The default themes take their colors from macOS — system
+  grays with the macOS blue accent. The Faseela brand colors
   (lapis `#0F196C`, gold `#EBC156`, cream `#F4EBD3`) stay available in `palette` for apps that
   want the branded look instead.
 - **Components:** buttons, form controls, navigation, layout, feedback, and status widgets.
@@ -185,9 +185,12 @@ disabled item stays visible and named in both the bar and the overflow menu.
 ## Themes and contrast
 
 The four presets are `FaseelaDark` (default), `Midnight`, `Forest`, and `Light`. `ThemePreset::ALL`,
-`from_index`, and `label` provide stable selection data. The colors are comfortable neutrals:
-`Light` is white-based, the dark presets are black/grey-based (Midnight and Forest add only a
-barely-there cool or green cast), and every preset shares one muted slate accent. The brand
+`from_index`, and `label` provide stable selection data. The colors come from macOS: `Light`
+is a white window over `systemGray6` (`#F2F2F7`) surfaces with `#1D1D1F` text, the dark
+presets use the macOS dark greys (`#1E1E1E` window, raised surfaces up to `#2C2C2E`) with
+white text, Midnight and Forest add only a barely-there cool or green cast to those greys,
+and every preset shares the macOS blue accent (deepened slightly where white text on it must
+reach WCAG AA). The brand
 colors (lapis `#0F196C`, gold `#EBC156`, cream `#F4EBD3`) live in `palette` for applications
 that want the branded look instead; the identity itself lives in the logo and wallpaper.
 `ThemeTokens` contains colors for surfaces,

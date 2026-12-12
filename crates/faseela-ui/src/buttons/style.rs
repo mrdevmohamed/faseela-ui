@@ -251,8 +251,21 @@ pub(super) fn variant_visuals(
                 icon: tokens.text,
             };
         }
+        // Hover in whichever direction keeps the foreground readable:
+        // dark text needs a lighter fill, light text a darker one.
+        // (Always lightening broke white-on-blue primary buttons.)
+        let foreground_is_darker =
+            theme::relative_luminance(base.1) < theme::relative_luminance(base.0);
         return ButtonVisuals {
-            fill: blend(base.0, Color32::WHITE, 0.06),
+            fill: blend(
+                base.0,
+                if foreground_is_darker {
+                    Color32::WHITE
+                } else {
+                    Color32::BLACK
+                },
+                0.06,
+            ),
             stroke: Stroke::new(1.0, tokens.focus),
             icon: base.1,
         };
