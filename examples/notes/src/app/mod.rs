@@ -480,7 +480,7 @@ impl eframe::App for NotesApp {
             toasts,
         } = self;
         Shell::new("Faseela Notes", &sections)
-            .subtitle("faseela-ui 0.18")
+            .subtitle("faseela-ui 0.19")
             .show(ui, shell, |ui, selected| match selected {
                 0 => notes_section(
                     ui,
@@ -893,7 +893,7 @@ fn about_section(ui: &mut Ui, note_count: usize, phase: LifecyclePhase) {
         ui.add_space(8.0);
         ui.label(
             RichText::new(format!(
-                "Built with faseela-ui 0.18 — Shell, Dialog, Toasts, Router, CommandBus, \
+                "Built with faseela-ui 0.19 — Shell, Dialog, Toasts, Router, CommandBus, \
                 Store, extensions, docking, lifecycle, command palette, shortcuts, menus, forms, and theme. \
                 Active preset: {}. Direction: {}.",
                 theme::active_preset(ui.ctx()).label(),

@@ -184,11 +184,12 @@ disabled item stays visible and named in both the bar and the overflow menu.
 
 ## Themes and contrast
 
-The four presets are `FaseelaDark`, `Midnight`, `Forest`, and `Light` (default). `ThemePreset::ALL`,
-`from_index`, and `label` provide stable selection data. `FaseelaDark` and `Light` follow the
-platform look — neutral grays with a standard blue accent, like a normal Windows or macOS app —
-while `Midnight` and `Forest` are tinted alternatives. The brand colors (lapis `#0F196C`, gold
-`#EBC156`, cream `#F4EBD3`) live in `palette` for applications that want the branded look instead.
+The four presets are `FaseelaDark` (default), `Midnight`, `Forest`, and `Light`. `ThemePreset::ALL`,
+`from_index`, and `label` provide stable selection data. The colors are comfortable neutrals:
+`Light` is white-based, the dark presets are black/grey-based (Midnight and Forest add only a
+barely-there cool or green cast), and every preset shares one muted slate accent. The brand
+colors (lapis `#0F196C`, gold `#EBC156`, cream `#F4EBD3`) live in `palette` for applications
+that want the branded look instead; the identity itself lives in the logo and wallpaper.
 `ThemeTokens` contains colors for surfaces,
 text, borders, interaction states, status, disabled content, and explicit foregrounds
 (`on_primary`, `on_secondary`, `on_accent`, `on_success`, `on_warning`, `on_error`).
