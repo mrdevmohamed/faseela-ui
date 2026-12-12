@@ -142,11 +142,17 @@ the `on_*` fields.
 
 ## Fonts
 
-`install_arabic_font(&ctx)` installs Noto Sans Arabic before DejaVu Sans for proportional and
-monospace families, after existing application fonts. Call it at startup, independently of the
-theme; see [Arabic support](arabic-support.md). Installation adds fallbacks through egui's native
-`add_font` API and preserves custom font definitions. Repeated calls do not duplicate entries. If an
-application subsequently replaces all fonts with `set_fonts`, install the fallbacks again afterward.
+`install_fonts(&ctx)` installs the bilingual default typography — IBM Plex Sans (Latin) and IBM
+Plex Sans Arabic, each Regular and SemiBold — ahead of existing application fonts, with Noto Sans
+Arabic and DejaVu Sans behind them as broad Unicode fallbacks. Proportional text therefore takes
+Latin from Plex Sans and Arabic from its companion face; monospace keeps the application's
+monospace font first and gains the Arabic faces as fallbacks. `apply_preset` calls it, so the
+stack and the `semibold_family()` heading stack exist whenever a preset is applied; call it
+directly at startup if you use widgets without a preset. `install_arabic_font` is a
+backwards-compatible alias. Installation goes through egui's native `add_font` API and preserves
+custom font definitions as fallbacks. Repeated calls do not duplicate entries. If an application
+subsequently replaces all fonts with `set_fonts`, install the fonts again afterward. See
+[Arabic support](arabic-support.md).
 
 ## Internal organization
 

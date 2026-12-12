@@ -329,6 +329,7 @@ impl<'a> Shell<'a> {
                     RichText::new(self.title)
                         .size(24.0)
                         .strong()
+                        .family(theme::semibold_family())
                         .color(tokens.text),
                 );
                 if let Some(subtitle) = self.subtitle {
@@ -336,6 +337,7 @@ impl<'a> Shell<'a> {
                         RichText::new(subtitle)
                             .size(9.0)
                             .strong()
+                            .family(theme::semibold_family())
                             .color(tokens.secondary),
                     );
                 }

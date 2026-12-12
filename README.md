@@ -43,7 +43,7 @@ use faseela_ui::theme::{self, ThemePreset};
 use faseela_ui::buttons::Button;
 
 theme::apply_preset(&egui_ctx, ThemePreset::FaseelaDark);
-theme::install_arabic_font(&egui_ctx);
+theme::install_fonts(&egui_ctx);
 
 if Button::new("Save").show(ui).clicked() {
     // Dispatch the application command.
@@ -79,7 +79,7 @@ widgets use the same palette.
 | `widgets` | `Card`, `SectionHeader`, `Badge`, `ProgressBar`, `LoadingIndicator`, `StatusIndicator`, `Separator`, `Tooltip`, `EmptyState`, `toolbar`, `toolbar_response` |
 | `layout` | `split_rect`, `SplitSize`, `SplitAxis`, `ResizeHandle`, `fit_toolbar` |
 | `tabs` | `Tab`, `fit`, `fit_whole` width-fitting algorithms |
-| `theme` | `ThemePreset`, `ThemeTokens`, WCAG helpers, `apply_preset`, `active_tokens`, `install_arabic_font`, `palette` |
+| `theme` | `ThemePreset`, `ThemeTokens`, WCAG helpers, `apply_preset`, `active_tokens`, `install_fonts`, `semibold_family`, `palette` |
 | `direction` | `Direction`, `Setting`, direction-aware row/trailing/alignment/step helpers |
 | `text` | `display_text` for short RTL/LTR display labels |
 | `icons` | Shared embedded SVG asset preparation |
@@ -257,8 +257,11 @@ Known limits:
 
 - `direction::apply` sets the interface direction; `direction::row`, `trailing`, `start_align`,
   `start_x`, `end_x`, `forward`, and `step` keep layout and keyboard navigation logical.
-- `theme::install_arabic_font` adds bundled Noto Sans Arabic before DejaVu Sans as fallbacks,
-  preserving application-installed fonts.
+- `theme::install_fonts` installs the bilingual default typography: IBM Plex Sans (Latin) and
+  IBM Plex Sans Arabic, Regular and SemiBold, with Noto Sans Arabic and DejaVu Sans behind them
+  as broad Unicode fallbacks. `apply_preset` calls it, and `theme::semibold_family` names the
+  SemiBold stack for headings and titles (egui's `strong()` only changes color).
+  `install_arabic_font` remains as a backwards-compatible alias.
 - `text::display_text` performs limited visual reordering and paired-punctuation mirroring for short
   display-only strings. Letter joining is left to egui's shaper.
 
@@ -463,7 +466,7 @@ Migration from an early Faseela UI checkout:
    tokens.
 3. Prefer `toolbar_response` when you need overflow state; existing `toolbar` callers continue to
    receive `Option<usize>`.
-4. Call `theme::install_arabic_font` once at startup if you display Arabic labels, and keep logical
+4. Call `theme::install_fonts` once at startup (or rely on `apply_preset`), and keep logical
     text separate from `display_text` output.
 
 The module refactor introduces no public signature changes. Behavior corrections include compact
@@ -482,5 +485,6 @@ Apache-2.0. Faseela-owned modules and changes are documented in [UPSTREAM.md](UP
 
 MIT OR Apache-2.0. See [LICENSE-MIT](LICENSE-MIT) and [LICENSE-APACHE](LICENSE-APACHE).
 Craft attribution is retained in [LICENSE-Craft.txt](LICENSE-Craft.txt). Embedded fonts retain their
-own terms in [LICENSE-Noto.txt](LICENSE-Noto.txt) and [LICENSE-DejaVu.txt](LICENSE-DejaVu.txt).
+own terms in [LICENSE-IBMPlex.txt](LICENSE-IBMPlex.txt), [LICENSE-Noto.txt](LICENSE-Noto.txt),
+and [LICENSE-DejaVu.txt](LICENSE-DejaVu.txt).
 These notices ship with the Cargo package and the production showcase distribution.

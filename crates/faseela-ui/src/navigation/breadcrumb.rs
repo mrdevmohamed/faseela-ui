@@ -132,6 +132,7 @@ impl<'a> Breadcrumb<'a> {
     }
 
     fn show_in(self, ui: &mut Ui) -> BreadcrumbResponse {
+        theme::install_fonts(ui.ctx());
         let tokens = theme::active_tokens(ui.ctx());
         let enabled = ui.is_enabled();
         let rtl = direction::is_rtl(ui);
@@ -161,7 +162,13 @@ impl<'a> Breadcrumb<'a> {
                         }
                         let last = index + 1 == items.len();
                         if last {
-                            ui.label(RichText::new(*item).size(12.5).strong().color(tokens.text));
+                            ui.label(
+                                RichText::new(*item)
+                                    .size(12.5)
+                                    .strong()
+                                    .family(theme::semibold_family())
+                                    .color(tokens.text),
+                            );
                         } else {
                             let link = breadcrumb_link(ui, id.with(("crumb", index)), item, tokens);
                             if link.clicked() {

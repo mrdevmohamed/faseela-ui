@@ -142,6 +142,7 @@ impl Toasts {
     /// and asks for a repaint when the next toast expires so it disappears
     /// without the user interacting.
     pub fn show(&mut self, ctx: &Context) {
+        theme::install_fonts(ctx);
         let now = ctx.input(|input| input.time);
         for toast in &mut self.items {
             if toast.created_at.is_none() {
@@ -180,7 +181,10 @@ impl Toasts {
                                 );
                                 ui.vertical(|ui| {
                                     ui.label(
-                                        RichText::new(&toast.title).strong().color(tokens.text),
+                                        RichText::new(&toast.title)
+                                            .strong()
+                                            .family(theme::semibold_family())
+                                            .color(tokens.text),
                                     );
                                     if let Some(message) = &toast.message {
                                         ui.label(

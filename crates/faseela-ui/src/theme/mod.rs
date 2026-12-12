@@ -11,7 +11,7 @@ mod presets;
 mod tokens;
 
 pub use color::{blend, contrast_ratio, relative_luminance};
-pub use fonts::install_arabic_font;
+pub use fonts::{install_arabic_font, install_fonts, semibold_family};
 pub use presets::{ThemePreset, palette};
 pub use tokens::ThemeTokens;
 
@@ -47,6 +47,9 @@ pub fn active_tokens(ctx: &Context) -> ThemeTokens {
 /// Every token is derived from [`ThemePreset::tokens`], so egui widgets and caller-painted
 /// widgets read the same values. The chosen preset is also recorded for [`active_tokens`].
 pub fn apply_preset(ctx: &Context, preset: ThemePreset) {
+    // Typography is part of the preset: the bilingual stack (and the SemiBold family the
+    // heading style below names) must exist whenever a preset is applied.
+    fonts::install_fonts(ctx);
     let tokens = preset.tokens();
     let mut style = Style::default();
     let mut visuals = match preset {
@@ -117,9 +120,10 @@ pub fn apply_preset(ctx: &Context, preset: ThemePreset) {
     style.spacing.item_spacing = egui::vec2(8.0, 8.0);
     style.spacing.button_padding = egui::vec2(12.0, 6.0);
     style.spacing.interact_size = egui::vec2(40.0, 30.0);
-    style
-        .text_styles
-        .insert(egui::TextStyle::Heading, FontId::proportional(24.0));
+    style.text_styles.insert(
+        egui::TextStyle::Heading,
+        FontId::new(24.0, fonts::semibold_family()),
+    );
 
     let egui_theme = if preset == ThemePreset::Light {
         Theme::Light

@@ -9,7 +9,7 @@ pub(crate) fn native() -> eframe::Result<()> {
         eframe::NativeOptions::default(),
         Box::new(|cc| {
             theme::apply_preset(&cc.egui_ctx, ThemePreset::default());
-            theme::install_arabic_font(&cc.egui_ctx);
+            theme::install_fonts(&cc.egui_ctx);
             Ok(Box::<Showcase>::default())
         }),
     )
@@ -37,7 +37,7 @@ mod web {
                     eframe::WebOptions::default(),
                     Box::new(|cc| {
                         theme::apply_preset(&cc.egui_ctx, ThemePreset::default());
-                        theme::install_arabic_font(&cc.egui_ctx);
+                        theme::install_fonts(&cc.egui_ctx);
                         let app = Box::<Showcase>::default();
                         // The app creator runs during WebRunner initialization, after the
                         // renderer is ready. Report readiness after the app has been created
