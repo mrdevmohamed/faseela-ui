@@ -315,7 +315,7 @@ fn inputs_and_full_width_buttons_respect_tiny_budgets() {
 fn text_input_paste_copy_cut_and_ime_keep_logical_unicode() {
     for rtl in [false, true] {
         let ctx = Context::default();
-        theme::install_arabic_font(&ctx);
+        theme::install_fonts(&ctx);
         direction::apply(&ctx, if rtl { Direction::Rtl } else { Direction::Ltr });
         let id = Id::unique("logical-text");
         let logical = "مُرَحَّبًا Faseela ١٢٣ ۴۵۶ שלום C:\\docs\\a.rs 👨‍👩‍👧";

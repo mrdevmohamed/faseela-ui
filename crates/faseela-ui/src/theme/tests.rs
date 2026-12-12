@@ -73,7 +73,7 @@ fn every_preset_sets_widget_foregrounds_and_borders() {
 }
 
 #[test]
-fn font_installation_preserves_application_fonts_and_is_idempotent() {
+fn font_installation_installs_bilingual_default_and_is_idempotent() {
     use egui::{FontData, FontDefinitions, FontFamily};
     use std::sync::Arc;
     let ctx = Context::default();
@@ -88,35 +88,51 @@ fn font_installation_preserves_application_fonts_and_is_idempotent() {
         .or_default()
         .insert(0, "application-font".to_owned());
     ctx.set_fonts(definitions);
-    install_arabic_font(&ctx);
+    install_fonts(&ctx);
     install_arabic_font(&ctx);
     let mut output = ctx.run_ui(Default::default(), |ui| {
         ui.fonts(|fonts| {
             let definitions = fonts.definitions();
+            // Application fonts survive, behind the bilingual default stack.
             assert!(definitions.font_data.contains_key("application-font"));
-            for family in [FontFamily::Proportional, FontFamily::Monospace] {
-                let names = &definitions.families[&family];
-                let arabic = names
-                    .iter()
-                    .position(|name| name == "faseela-noto-sans-arabic")
-                    .unwrap();
-                let dejavu = names
-                    .iter()
-                    .position(|name| name == "faseela-arabic-fallback")
-                    .unwrap();
-                assert!(arabic < dejavu);
-                assert_eq!(
-                    names
-                        .iter()
-                        .filter(|name| *name == "faseela-noto-sans-arabic")
-                        .count(),
-                    1
-                );
-            }
+            let proportional = &definitions.families[&FontFamily::Proportional];
             assert_eq!(
-                definitions.families[&FontFamily::Proportional][0],
-                "application-font"
+                &proportional[..2],
+                ["faseela-plex-sans", "faseela-plex-sans-arabic"]
             );
+            let position = |names: &[String], name: &str| {
+                names
+                    .iter()
+                    .position(|candidate| candidate == name)
+                    .unwrap()
+            };
+            assert!(
+                position(proportional, "application-font")
+                    < position(proportional, "faseela-noto-sans-arabic")
+            );
+            assert!(
+                position(proportional, "faseela-noto-sans-arabic")
+                    < position(proportional, "faseela-arabic-fallback")
+            );
+            let semibold = &definitions.families[&semibold_family()];
+            assert_eq!(
+                &semibold[..2],
+                [
+                    "faseela-plex-sans-semibold",
+                    "faseela-plex-sans-arabic-semibold"
+                ]
+            );
+            let monospace = &definitions.families[&FontFamily::Monospace];
+            assert!(
+                position(monospace, "faseela-plex-sans-arabic")
+                    < position(monospace, "faseela-noto-sans-arabic")
+            );
+            for names in [proportional, semibold, monospace] {
+                let mut sorted = names.clone();
+                sorted.sort();
+                sorted.dedup();
+                assert_eq!(sorted.len(), names.len(), "no duplicated family entries");
+            }
         });
     });
     output.textures_delta.clear();
@@ -376,5 +392,33 @@ fn every_preset_has_a_stable_label_and_index() {
     assert_eq!(ThemePreset::ALL.len(), 4);
     for (index, preset) in ThemePreset::ALL.into_iter().enumerate() {
         assert_eq!(ThemePreset::from_index(index), preset);
+    }
+}
+
+#[test]
+fn plex_sans_covers_latin_ui_characters() {
+    let required = (' '..='~').chain([
+        '\u{2013}', '\u{2014}', '\u{2018}', '\u{2019}', '\u{201C}', '\u{201D}', '\u{2026}',
+    ]);
+    for font in [
+        include_bytes!("../../assets/fonts/IBMPlexSans-Regular.ttf").as_slice(),
+        include_bytes!("../../assets/fonts/IBMPlexSans-SemiBold.ttf").as_slice(),
+    ] {
+        assert_eq!(missing_glyphs(font, required.clone()), Vec::<char>::new());
+    }
+}
+
+#[test]
+fn plex_sans_arabic_covers_core_arabic_ui_characters() {
+    let required = ('\u{0621}'..='\u{063A}') // hamza..ghain
+        .chain('\u{0641}'..='\u{064A}') // feh..yeh
+        .chain('\u{064B}'..='\u{0652}') // harakat
+        .chain('\u{0660}'..='\u{0669}') // Arabic-Indic digits
+        .chain(['\u{060C}', '\u{061B}', '\u{061F}']); // comma, semicolon, question mark
+    for font in [
+        include_bytes!("../../assets/fonts/IBMPlexSansArabic-Regular.ttf").as_slice(),
+        include_bytes!("../../assets/fonts/IBMPlexSansArabic-SemiBold.ttf").as_slice(),
+    ] {
+        assert_eq!(missing_glyphs(font, required.clone()), Vec::<char>::new());
     }
 }

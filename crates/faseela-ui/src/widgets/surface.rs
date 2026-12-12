@@ -131,9 +131,15 @@ impl<'a> SectionHeader<'a> {
 
     /// Show the header. Both texts are ordinary egui labels and are accessible by default.
     pub fn show(self, ui: &mut Ui) -> InnerResponse<()> {
+        theme::install_fonts(ui.ctx());
         let tokens = theme::active_tokens(ui.ctx());
         ui.vertical(|ui| {
-            ui.label(RichText::new(self.title).strong().color(tokens.text));
+            ui.label(
+                RichText::new(self.title)
+                    .strong()
+                    .family(theme::semibold_family())
+                    .color(tokens.text),
+            );
             if let Some(caption) = self.caption {
                 ui.label(RichText::new(caption).small().color(tokens.muted_text));
             }

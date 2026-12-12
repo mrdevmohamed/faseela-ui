@@ -135,18 +135,20 @@ application behavior into the reusable library.
   `unicode-bidi-mirroring` crates. Arabic letter joining is done by egui's own shaper, not by this
   crate. Application strings must remain in logical Unicode order; call `text::display_text` only at
   the rendering boundary.
-- `theme::install_arabic_font` installs Noto Sans Arabic before DejaVu Sans for proportional and
-  monospace text using egui's additive, lowest-priority fallback API. Existing application fonts
-  keep precedence, and repeated installation within a pass is deduplicated. This follows Craft's
-  Noto Sans Arabic-first approach for Arabic UI glyph coverage.
+- `theme::install_fonts` installs IBM Plex Sans and IBM Plex Sans Arabic (Regular and SemiBold,
+  SIL OFL 1.1; see [LICENSE-IBMPlex.txt](LICENSE-IBMPlex.txt)) as the default proportional stack
+  using egui's additive `add_font` API, ahead of application fonts, with Noto Sans Arabic before
+  DejaVu Sans as broad fallbacks. Repeated installation within a pass is deduplicated. This
+  supersedes the earlier Craft-style Noto Sans Arabic-first fallback arrangement.
   Noto Sans Arabic is supplied by `uzor-fonts` (font data under SIL OFL 1.1; see that crate's
   `NOTICE`); DejaVu Sans is supplied by the `dejavu` crate and its redistribution notices are
   retained in [LICENSE-DejaVu.txt](LICENSE-DejaVu.txt).
-- The showcase installs the fallback in both native and WebAssembly startup paths and includes
+- The showcase installs the fonts in both native and WebAssembly startup paths and includes
   Arabic display and RTL interaction sections to exercise the rendering path. It does not claim full
   Arabic shaping, bidi editing, IME, or line-breaking support.
 - `LICENSE-Craft.txt` retains the upstream MIT notice alongside modified attributed modules;
-  `LICENSE-Noto.txt` records the Noto OFL, and `LICENSE-DejaVu.txt` is kept for the DejaVu font.
+  `LICENSE-IBMPlex.txt` records the IBM Plex OFL, `LICENSE-Noto.txt` records the Noto OFL, and
+  `LICENSE-DejaVu.txt` is kept for the DejaVu font.
   Cargo packages and Trunk output carry these notices; Faseela's MIT/Apache files remain separate.
 
 ## Compatibility

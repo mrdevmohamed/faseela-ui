@@ -295,11 +295,17 @@ impl<'a> EmptyState<'a> {
 
     /// Show the empty state, filling the available width.
     pub fn show(self, ui: &mut Ui) -> InnerResponse<EmptyStateResponse> {
+        theme::install_fonts(ui.ctx());
         let tokens = theme::active_tokens(ui.ctx());
         ui.vertical_centered(|ui| {
             ui.set_width(ui.available_width());
             ui.add_space(12.0);
-            ui.label(RichText::new(self.title).strong().color(tokens.text));
+            ui.label(
+                RichText::new(self.title)
+                    .strong()
+                    .family(theme::semibold_family())
+                    .color(tokens.text),
+            );
             if let Some(description) = self.description {
                 ui.label(RichText::new(description).small().color(tokens.muted_text));
             }

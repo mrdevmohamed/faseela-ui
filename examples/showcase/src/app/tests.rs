@@ -110,7 +110,7 @@ fn every_section_renders_with_bundled_fonts_in_all_themes_and_directions() {
         for rtl in [false, true] {
             for section in 0..SECTIONS.len() {
                 let ctx = setup(preset, rtl);
-                theme::install_arabic_font(&ctx);
+                theme::install_fonts(&ctx);
                 let mut app = Showcase {
                     rtl,
                     selected_theme: preset,

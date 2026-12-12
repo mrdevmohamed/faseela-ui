@@ -6,8 +6,8 @@
 
 ### ما هو موجود
 
-- تضمين خط **Noto Sans Arabic** داخل التطبيق من خلال `uzor-fonts`، وإضافته كخط fallback بعد خطوط التطبيق وقبل DejaVu Sans في عائلتي proportional وmonospace، دون استبدال الخطوط الحالية.
-- الاحتفاظ بخط DejaVu Sans كـ fallback عام.
+- خطوط افتراضية ثنائية اللغة من عائلة واحدة مصممة للخطين: **IBM Plex Sans** للاتيني و**IBM Plex Sans Arabic** للعربي، بوزني Regular وSemiBold، تُثبَّت عبر `theme::install_fonts` (ويستدعيها `apply_preset`) قبل خطوط التطبيق، فتأتي الحروف اللاتينية من Plex Sans والعربية من رفيقه العربي بنفس التصميم والوزن.
+- الاحتفاظ بخطي Noto Sans Arabic (عبر `uzor-fonts`) وDejaVu Sans كـ fallback عام واسع خلف خطوط Plex، وفي عائلة monospace بعد خط التطبيق.
 - توفير `direction::Direction` و`direction::Setting` لاختيار LTR أو RTL أو استنتاج الاتجاه من وسم اللغة.
 - توفير مساعدات لاتجاه الواجهة: `row`, `trailing`, `start_align`, `start_x`, `end_x`, `forward`, و`step`.
 - توفير `text::display_text` كمعالجة عرض محدودة: تحديد اتجاه الفقرة من أول محرف قوي، ثم إعادة ترتيب الكلمات وفق مستويات Unicode Bidirectional، وعكس الأقواس وعلامات الترقيم المزدوجة (Bidi_Mirrored) داخل المقاطع RTL، مع الحفاظ على مجموعات grapheme وعلامات التشكيل. وصل الحروف العربية نفسه يتولاه مُشكِّل egui، فلا تُحوَّل النصوص إلى presentation forms.
@@ -55,7 +55,7 @@
 ```rust
 use faseela_ui::{direction, text, theme};
 
-theme::install_arabic_font(&ctx);
+theme::install_fonts(&ctx);
 direction::apply(&ctx, direction::Direction::Rtl);
 
 let logical = "مرحبًا بك في Faseela UI 1.0";
@@ -102,8 +102,8 @@ Craft نفسه يذكر أن إعادة ترتيب النص مسبقًا في he
 - ~~إضافة اختبارات للعبارات المختلطة والأرقام والأقواس.~~ تمت، مع عينات مرئية في قسم RTL والعربية داخل الـshowcase.
 - ~~اختبار اتجاه الواجهة على الشاشات الصغيرة والكبيرة، وعدم الاكتفاء باختبار اتجاه النص.~~ تمت اختبارات آلية لسبعة أحجام شاشة؛ تبقى مراجعة بصرية يدوية على أجهزة حقيقية.
 - ~~إضافة فحص تغطية glyphs للخطوط المضمّنة.~~ تمت (انظر `theme/tests.rs`)؛ تبقى الرموز غير العربية المطلوبة للواجهة.
-- إشعارات تراخيص Noto OFL وDejaVu موزعة مع crate والـshowcase.
-- ملاحظة تشغيلية: `theme::install_arabic_font` يضيف fallback ويحفظ الخطوط الحالية. إذا استدعى التطبيق `set_fonts` لاحقًا، يجب تثبيت fallback ثانية بعده.
+- إشعارات تراخيص IBM Plex OFL وNoto OFL وDejaVu موزعة مع crate والـshowcase.
+- ملاحظة تشغيلية: `theme::install_fonts` يثبّت مكدس الخطوط الافتراضي ويحفظ خطوط التطبيق كـ fallback (`install_arabic_font` اسم متوافق قديم). إذا استدعى التطبيق `set_fonts` لاحقًا، يجب تثبيت الخطوط ثانية بعده.
 
 ### المرحلة 2 — اعتماد BiDi في محرك التخطيط
 

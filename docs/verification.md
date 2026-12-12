@@ -101,9 +101,11 @@ misrepresented; see [Arabic support](arabic-support.md) for upstream feasibility
 - egui selected-text foreground uses `on_primary`, not the focus-ring token. Badge shaping and painting
   use the same semantic foreground. Progress grows from the RTL reading start; insets and item counts
   are bounded before geometry/allocation.
-- `install_arabic_font` uses egui 0.37 `Context::add_font` at lowest priority to preserve application
-  fonts, and skips duplicate insertions in the same egui pass. Bundled Noto OFL, DejaVu, upstream Craft,
-  project MIT/Apache notices are included in the package/showcase output.
+- `install_fonts` uses egui 0.37 `Context::add_font` to install the IBM Plex Sans / IBM Plex Sans
+  Arabic default stack (Regular and SemiBold) ahead of application fonts, with Noto Sans Arabic and
+  DejaVu Sans as broad fallbacks, and skips duplicate insertions in the same egui pass. Bundled IBM
+  Plex OFL, Noto OFL, DejaVu, upstream Craft, project MIT/Apache notices are included in the
+  package/showcase output.
 - The demo's size/icon/tooltip actions report application state; disabled-control and tooltip copy no
   longer overclaim focus/keyboard access. Mobile Escape closes section disclosure and returns focus.
 - Browser screenshots caught and fixed the original navigation row expanding in tall showcase cards.
